@@ -2,6 +2,7 @@
 docs/
 backend/tests/
 scripts/
+temp/
 
 
 # Environment variables
