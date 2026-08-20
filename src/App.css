@@ -243,9 +243,10 @@ summary::-webkit-details-marker {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.4fr);
   gap: var(--gap);
+  margin-top: .9rem;
 }
 
-.post-grid {
+.dev-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.7rem;
@@ -293,7 +294,7 @@ summary::-webkit-details-marker {
   }
 
   .metric-detail-grid,
-  .post-grid {
+  .dev-grid {
     grid-template-columns: 1fr;
   }
 
@@ -314,7 +315,7 @@ summary::-webkit-details-marker {
   }
 
   .metric-detail-grid,
-  .post-grid {
+  .dev-grid {
     gap: 0.65rem;
   }
 }
@@ -1065,7 +1066,7 @@ body:has(#analysis-maintainability:checked) .analysis-contract--maintainability 
 }
 
 .dev-stage--wide,
-.post-dashboard {
+.dev-dashboard {
   grid-column: 1 / -1;
 }
 
@@ -1115,7 +1116,8 @@ body:has(#analysis-maintainability:checked) .analysis-contract--maintainability 
 }
 
 .setup-footer,
-.report-footer {
+.report-footer,
+.developer-footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -1125,7 +1127,8 @@ body:has(#analysis-maintainability:checked) .analysis-contract--maintainability 
   border-top: 1px solid var(--border);
 }
 
-.setup-footer {
+.setup-footer,
+.developer-footer {
   grid-area: footer;
   grid-column: 1 / -1;
 }
@@ -1137,8 +1140,8 @@ body:has(#analysis-maintainability:checked) .analysis-contract--maintainability 
 .metric-detail,
 .overall-card,
 .dev-stage,
-.post-dashboard,
-.post-card {
+.dev-dashboard,
+.dev-card {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--panel-2);
@@ -1151,8 +1154,8 @@ body:has(#analysis-maintainability:checked) .analysis-contract--maintainability 
 .metric-detail:hover,
 .overall-card:hover,
 .dev-stage:hover,
-.post-dashboard:hover,
-.post-card:hover {
+.dev-dashboard:hover,
+.dev-card:hover {
   border-color: color-mix(in srgb, var(--accent) 48%, var(--border));
   transform: translateY(-1px);
 }
@@ -1568,7 +1571,7 @@ body:has(#analysis-maintainability:checked) .analysis-contract--maintainability 
 }
 
 .dev-stage,
-.post-dashboard {
+.dev-dashboard {
   padding: 0.9rem;
 }
 
@@ -1685,7 +1688,7 @@ body:has(#analysis-maintainability:checked) .analysis-contract--maintainability 
 }
 
 .dev-stage,
-.post-dashboard {
+.dev-dashboard {
   min-width: 0;
 }
 
@@ -1704,41 +1707,41 @@ body:has(#analysis-maintainability:checked) .analysis-contract--maintainability 
   line-height: 1.65;
 }
 
-.post-card {
+.dev-card {
   display: grid;
   gap: 0.3rem;
   min-height: 122px;
   padding: 0.85rem;
 }
 
-.post-dashboard .button {
+.dev-dashboard .button {
   justify-self: end;
 }
 
-.post-card span {
+.dev-card span {
   color: currentColor;
   font-size: 1.1rem;
   font-weight: 850;
 }
 
-.post-card--good {
+.dev-card--good {
   color: var(--good);
 }
 
-.post-card--warn {
+.dev-card--warn {
   color: var(--warn);
 }
 
-.post-card--bad {
+.dev-card--bad {
   color: var(--bad);
 }
 
-.post-card strong,
-.post-card p {
+.dev-card strong,
+.dev-card p {
   color: var(--text);
 }
 
-.post-card p {
+.dev-card p {
   color: var(--muted);
   font-size: 0.88rem;
 }
@@ -1761,7 +1764,8 @@ body:has(#analysis-maintainability:checked) .analysis-contract--maintainability 
   }
 
   .setup-footer,
-  .report-footer {
+  .report-footer,
+  .developer-footer {
     align-items: stretch;
     flex-direction: column;
   }

@@ -7,6 +7,9 @@ import { AISettings } from "./pages/input/AISettings"
 import { FlowFooter } from "./components/FlowFooter"
 import { Report } from "./pages/report/Report"
 import type { Metrics } from "./types"
+import { DevCards } from "./pages/developer/DevCards"
+import { AIResponseCard } from "./pages/developer/AIResponseCard"
+import { DevDashboard } from "./pages/developer/DevDashboard"
 
 function App() {
 
@@ -23,7 +26,7 @@ function App() {
     },
     developer: {
       eyebrow: "DEVELOPER",
-      title: "Processing dashboard",
+      title: "AI Response Review",
       description: "Normalized input, prompt, post-processing, rerun blockers"
     }
   }
@@ -44,7 +47,7 @@ function App() {
       </div>),
     developer: (
       <div className="developer-footer">
-        <button className="button" type="button">Re-run analysis</button>
+        <button className="button button--primary" type="button">Re-run analysis</button>
       </div>)
   }
 
@@ -199,6 +202,9 @@ function App() {
         <FlowFooter>{footers.report}</FlowFooter>
       </Flow>
       <Flow {...summaries.developer}>
+        <DevCards />
+        <AIResponseCard />
+        <DevDashboard />
         <FlowFooter>{footers.developer}</FlowFooter>
       </Flow>
     </div>
