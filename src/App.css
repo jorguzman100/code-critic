@@ -189,11 +189,6 @@ summary::-webkit-details-marker {
   min-width: 0;
 }
 
-.dashboard {
-  display: grid;
-  gap: var(--gap);
-}
-
 /* .setup-layout { */
 .flow-content:has(.code-area) {
   display: grid;
@@ -267,6 +262,7 @@ summary::-webkit-details-marker {
 }
 
 @media (max-width: 760px) {
+
   /* .setup-layout { */
   .flow-content:has(.code-area) {
     grid-template-columns: 1fr;
@@ -861,6 +857,47 @@ body:has(#analysis-maintainability:checked) .analysis-form--maintainability {
   font-weight: 760;
 }
 
+/* Hover and keyboard help keeps beginner explanations close to each term */
+.help-term {
+  position: relative;
+  display: inline-flex;
+  width: fit-content;
+  border-bottom: 1px dotted currentColor;
+  cursor: help;
+}
+
+.help-term::after {
+  content: attr(data-help);
+  position: absolute;
+  z-index: 40;
+  bottom: calc(100% + 0.55rem);
+  left: 0;
+  width: min(260px, 78vw);
+  padding: 0.6rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: 10px;
+  background: var(--code-bg);
+  box-shadow: var(--shadow);
+  color: var(--code-text);
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.45;
+  opacity: 0;
+  pointer-events: none;
+  text-align: left;
+  text-transform: none;
+  transform: translateY(4px);
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease;
+}
+
+.help-term:hover::after,
+.help-term:focus-visible::after {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .select-menu {
   position: relative;
   min-width: 0;
@@ -1005,11 +1042,76 @@ body:has(#analysis-maintainability:checked) .analysis-form--maintainability {
   display: none;
 }
 
+
 body:has(#analysis-quality:checked) .selected-report--quality,
 body:has(#analysis-security:checked) .selected-report--security,
 body:has(#analysis-performance:checked) .selected-report--performance,
 body:has(#analysis-maintainability:checked) .selected-report--maintainability {
   display: grid;
+}
+
+.analysis-contract {
+  display: none;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+body:has(#analysis-quality:checked) .analysis-contract--quality,
+body:has(#analysis-security:checked) .analysis-contract--security,
+body:has(#analysis-performance:checked) .analysis-contract--performance,
+body:has(#analysis-maintainability:checked) .analysis-contract--maintainability {
+  display: grid;
+}
+
+.dev-stage--wide,
+.post-dashboard {
+  grid-column: 1 / -1;
+}
+
+.contract-guide,
+.response-contract {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.contract-guide p,
+.response-contract>p {
+  margin: 0;
+  color: var(--assessment-text);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.contract-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.contract-rules span {
+  padding: 0.42rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  color: var(--assessment-text);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.contract-rules b {
+  color: var(--text);
+}
+
+.contract-note code {
+  color: var(--accent-2);
+  font-family: var(--mono);
+}
+
+@media (max-width: 760px) {
+  .analysis-contract {
+    grid-template-columns: 1fr;
+  }
 }
 
 .setup-footer,
@@ -1075,6 +1177,39 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
   font-weight: 850;
 }
 
+.overall-score strong,
+.overall-score small {
+  color: currentColor;
+}
+
+.overall-score small {
+  margin-top: -1.15rem;
+  font-size: 0.65rem;
+  font-weight: 850;
+}
+
+.overall-rating {
+  display: grid;
+  place-items: center;
+  min-width: 78px;
+  min-height: 72px;
+  padding: 0.65rem;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-size: 1.05rem;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+}
+
+.overall-rating small {
+  margin-top: 0.35rem;
+  color: currentColor;
+  font-size: 0.65rem;
+  font-weight: 850;
+  text-transform: uppercase;
+}
+
 .overall-card--warn {
   color: var(--warn);
 }
@@ -1092,6 +1227,11 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
   color: var(--text);
 }
 
+.overall-card .overall-score strong,
+.overall-card .overall-score small {
+  color: currentColor;
+}
+
 .overall-card p {
   margin-top: 0.2rem;
   color: var(--muted);
@@ -1099,6 +1239,34 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
 
 .overall-copy {
   min-width: 0;
+}
+
+.report-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.report-title-row>div {
+  min-width: 0;
+}
+
+.report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+}
+
+.report-meta span {
+  padding: 0.28rem 0.52rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 800;
 }
 
 .report-references {
@@ -1130,6 +1298,11 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
   background: color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
+.report-references .reference-primary {
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--border));
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
 .metric-detail {
   display: grid;
   align-content: start;
@@ -1140,6 +1313,23 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
 .metric-detail header {
   display: grid;
   gap: 0.25rem;
+}
+
+.metric-detail .metric-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.metric-value {
+  flex: 0 0 auto;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: currentColor;
+  font-size: 0.72rem;
+  font-weight: 900;
 }
 
 .metric-detail--good {
@@ -1170,6 +1360,211 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
   margin-top: 0.15rem;
   color: var(--muted);
   font-weight: 700;
+}
+
+.field-list {
+  display: grid;
+  gap: 0.42rem;
+}
+
+.field-list div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding-bottom: 0.42rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+}
+
+.field-list div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.field-list dt,
+.field-list dd {
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.field-list dt {
+  color: var(--muted);
+}
+
+.field-list dd {
+  color: var(--text);
+  text-align: right;
+}
+
+.metric-detail .evidence,
+.metric-detail .confidence-note {
+  padding: 0.62rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--assessment-text);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.metric-detail .evidence strong {
+  color: var(--text);
+}
+
+.metric-detail .confidence-note {
+  border: 1px dashed var(--border);
+  background: transparent;
+  color: var(--muted);
+}
+
+.check-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.check-item {
+  display: grid;
+  gap: 0.42rem;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.check-item--pass {
+  border-color: color-mix(in srgb, var(--good) 38%, var(--border));
+  background: color-mix(in srgb, var(--good) 7%, transparent);
+}
+
+.check-item--fail {
+  border-color: color-mix(in srgb, var(--warn) 48%, var(--border));
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+}
+
+.check-item--review {
+  border-color: color-mix(in srgb, var(--warn) 48%, var(--border));
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+}
+
+.check-item--neutral {
+  border-color: color-mix(in srgb, var(--muted) 34%, var(--border));
+  background: color-mix(in srgb, var(--muted) 8%, transparent);
+}
+
+.check-item--danger {
+  border-color: color-mix(in srgb, var(--bad) 52%, var(--border));
+  background: color-mix(in srgb, var(--bad) 9%, transparent);
+}
+
+.check-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.check-head strong,
+.metric-detail--good .check-head strong,
+.metric-detail--warn .check-head strong,
+.metric-detail--bad .check-head strong {
+  color: var(--text);
+  font-size: 0.79rem;
+}
+
+.check-head>span:last-child {
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 850;
+  text-align: right;
+}
+
+.check-state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding-inline: 0.42rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.check-item--pass .check-state {
+  color: var(--good);
+}
+
+.check-item--fail .check-state {
+  color: var(--warn);
+}
+
+.check-item--review .check-state {
+  color: var(--warn);
+}
+
+.check-item--neutral .check-state {
+  color: var(--muted);
+}
+
+.check-item--danger .check-state {
+  color: var(--bad);
+}
+
+.metric-detail .check-item p {
+  margin: 0;
+  color: var(--assessment-text);
+  font-size: 0.75rem;
+  font-weight: 620;
+}
+
+.metric-detail .check-item p b {
+  color: var(--text);
+}
+
+.finding-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.65rem;
+  border: 1px solid color-mix(in srgb, currentColor 34%, var(--border));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.finding-summary div {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.finding-summary strong {
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+.finding-summary small {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.severity {
+  flex: 0 0 auto;
+  padding: 0.22rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.severity--low {
+  background: color-mix(in srgb, var(--warn) 22%, transparent);
+  color: color-mix(in srgb, var(--warn) 74%, var(--text));
+}
+
+.severity--review {
+  background: color-mix(in srgb, var(--accent-2) 18%, transparent);
+  color: color-mix(in srgb, var(--accent-2) 78%, var(--text));
 }
 
 .dev-stage,
@@ -1276,6 +1671,15 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
   background: color-mix(in srgb, var(--accent) 7%, transparent) !important;
 }
 
+.action-list--plain {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.action-list--plain::before {
+  content: none;
+}
+
 .developer-panel {
   background: color-mix(in srgb, var(--panel) 88%, transparent);
 }
@@ -1344,6 +1748,10 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
     align-items: flex-start;
   }
 
+  .report-title-row {
+    flex-direction: column;
+  }
+
   .code-editor {
     min-height: 300px;
   }
@@ -1403,6 +1811,15 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
   .overall-score {
     width: 68px;
     height: 68px;
+  }
+
+  .check-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .check-head>span:last-child {
+    grid-column: 2;
+    text-align: left;
   }
 
 }
