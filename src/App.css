@@ -657,6 +657,10 @@ body:has(.theme-input:checked) .theme-toggle__knob {
   color: var(--good) !important;
 }
 
+.tag--warn {
+  color: var(--warn) !important;
+}
+
 .code-editor textarea {
   display: block;
   width: 100%;

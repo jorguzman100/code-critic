@@ -1,23 +1,32 @@
+import { useState, type ChangeEvent } from "react"
+import { validateCodeInput } from "./utils"
+
 export const CodeInput = () => {
-    const fileName = "invoice.js"
-    const detectedCodeLanguage = "JavaScript"
-    const codeLines = 128
-    const valid = 'Valid'
-    const codeExample =
-        `function calculateInvoice(items, taxRate) {
-  let subtotal = 0;
+    console.log('CodeInput')
 
-  for (const item of items) {
-    subtotal += item.price * item.quantity;
-  }
+    const [inputCode, setInputCode] = useState({
+        file: 'No file uploaded',
+        language: 'No language detected',
+        lines: 0,
+        valid: 'Pending',
+        code: ''
+    })
 
-  const tax = subtotal * taxRate;
-  return {
-    subtotal,
-    tax,
-    total: subtotal + tax
-  };
-}`
+    const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
+        const code = e.target.value
+        const result = validateCodeInput(code)
+
+        setInputCode({
+            ...inputCode,
+            file: code !== '' ? 'Pasted code' : 'No file uploaded',
+            code,
+            language: result.language === 'unknown'
+                ? 'No language detected'
+                : result.language[0].toUpperCase() + result.language.slice(1),
+            lines: result.lineCount,
+            valid: result.valid ? 'Valid' : result.reason,
+        })
+    }
 
     return (
         <section className="code-area" aria-labelledby="input-title">
@@ -37,12 +46,15 @@ export const CodeInput = () => {
 
             <label className="code-editor" htmlFor="code-input">
                 <span className="code-editor__bar">
-                    <strong>{fileName}</strong>
-                    <span>{detectedCodeLanguage}</span>
-                    <span>{codeLines} lines</span>
-                    <span className="tag tag--ok">{valid}</span>
+                    <strong>{inputCode.file}</strong>
+                    <span>{inputCode.language}</span>
+                    <span>{inputCode.lines} lines</span>
+                    <span
+                        className={`tag tag--${inputCode.valid === 'Valid' ? 'ok' : 'warn'}`}>
+                        {inputCode.valid}
+                    </span>
                 </span>
-                <textarea id="code-input" spellCheck="false" wrap="off" defaultValue={codeExample} />
+                <textarea id="code-input" spellCheck="false" wrap="off" value={inputCode.code} onChange={handleChange} />
             </label>
         </section>
     )
