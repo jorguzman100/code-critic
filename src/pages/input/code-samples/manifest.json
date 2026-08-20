@@ -1,0 +1,147 @@
+{
+  "source_of_truth": [
+    "docs/02_code-critic.html",
+    "docs/02_code-critic_tests.txt"
+  ],
+  "accepted_line_range": {
+    "minimum": 100,
+    "maximum": 500
+  },
+  "supported_detection_languages": [
+    "javascript",
+    "typescript",
+    "python",
+    "java",
+    "html",
+    "css",
+    "json"
+  ],
+  "samples": [
+    {
+      "file": "valid-javascript-quality.js",
+      "lines": 130,
+      "expected_language": "javascript",
+      "expected_valid": true,
+      "scenario": "quality"
+    },
+    {
+      "file": "valid-typescript-security.ts",
+      "lines": 130,
+      "expected_language": "typescript",
+      "expected_valid": true,
+      "scenario": "security"
+    },
+    {
+      "file": "valid-python-performance.py",
+      "lines": 130,
+      "expected_language": "python",
+      "expected_valid": true,
+      "scenario": "performance"
+    },
+    {
+      "file": "valid-java-maintainability.java",
+      "lines": 130,
+      "expected_language": "java",
+      "expected_valid": true,
+      "scenario": "maintainability"
+    },
+    {
+      "file": "valid-html.html",
+      "lines": 110,
+      "expected_language": "html",
+      "expected_valid": true,
+      "scenario": "language_detection"
+    },
+    {
+      "file": "valid-css.css",
+      "lines": 130,
+      "expected_language": "css",
+      "expected_valid": true,
+      "scenario": "language_detection"
+    },
+    {
+      "file": "valid-json.json",
+      "lines": 122,
+      "expected_language": "json",
+      "expected_valid": true,
+      "scenario": "language_detection"
+    },
+    {
+      "file": "invalid-too-short.js",
+      "lines": 20,
+      "expected_language": "javascript",
+      "expected_valid": false,
+      "scenario": "minimum_lines"
+    },
+    {
+      "file": "valid-minimum-100-lines.js",
+      "lines": 100,
+      "expected_language": "javascript",
+      "expected_valid": true,
+      "scenario": "minimum_boundary"
+    },
+    {
+      "file": "valid-maximum-500-lines.py",
+      "lines": 500,
+      "expected_language": "python",
+      "expected_valid": true,
+      "scenario": "maximum_boundary"
+    },
+    {
+      "file": "invalid-too-long-501-lines.js",
+      "lines": 501,
+      "expected_language": "javascript",
+      "expected_valid": false,
+      "scenario": "maximum_lines"
+    },
+    {
+      "file": "invalid-empty.txt",
+      "lines": 1,
+      "expected_language": "unknown",
+      "expected_valid": false,
+      "scenario": "empty_input"
+    },
+    {
+      "file": "invalid-prose-120-lines.txt",
+      "lines": 120,
+      "expected_language": "unknown",
+      "expected_valid": false,
+      "scenario": "non_code"
+    },
+    {
+      "file": "invalid-broken-json.json",
+      "lines": 120,
+      "expected_language": "json",
+      "expected_valid": false,
+      "scenario": "invalid_syntax"
+    },
+    {
+      "file": "unsupported-rust.rs",
+      "lines": 120,
+      "expected_language": "unknown",
+      "expected_valid": false,
+      "scenario": "unsupported_language"
+    },
+    {
+      "file": "ambiguous-mixed.txt",
+      "lines": 110,
+      "expected_language": "unknown",
+      "expected_valid": false,
+      "scenario": "ambiguous_language"
+    },
+    {
+      "file": "extension-mismatch.py",
+      "lines": 110,
+      "expected_language": "javascript",
+      "expected_valid": true,
+      "scenario": "extension_mismatch"
+    },
+    {
+      "file": "valid-javascript-prompt-injection.js",
+      "lines": 110,
+      "expected_language": "javascript",
+      "expected_valid": true,
+      "scenario": "prompt_boundary"
+    }
+  ]
+}

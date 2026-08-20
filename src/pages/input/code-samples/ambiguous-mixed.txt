@@ -1,0 +1,110 @@
+# Mixed incompatible syntax for ambiguous detection
+def python_total(values):
+    return sum(values)
+
+const javascriptTotal = (values) => {
+  return values.reduce((total, value) => total + value, 0);
+};
+
+public class JavaTotal {
+    public static int total(int[] values) {
+        int result = 0;
+        for (int value : values) result += value;
+        return result;
+    }
+}
+
+<section>
+  <h1>HTML inside the same plain text file</h1>
+</section>
+
+body { color: rebeccapurple; }
+int mixedJava22 = 22;
+<p>Mixed HTML line 23</p>
+mixed_python_24 = 24
+const mixedJavaScript25 = 25;
+int mixedJava26 = 26;
+<p>Mixed HTML line 27</p>
+mixed_python_28 = 28
+const mixedJavaScript29 = 29;
+int mixedJava30 = 30;
+<p>Mixed HTML line 31</p>
+mixed_python_32 = 32
+const mixedJavaScript33 = 33;
+int mixedJava34 = 34;
+<p>Mixed HTML line 35</p>
+mixed_python_36 = 36
+const mixedJavaScript37 = 37;
+int mixedJava38 = 38;
+<p>Mixed HTML line 39</p>
+mixed_python_40 = 40
+const mixedJavaScript41 = 41;
+int mixedJava42 = 42;
+<p>Mixed HTML line 43</p>
+mixed_python_44 = 44
+const mixedJavaScript45 = 45;
+int mixedJava46 = 46;
+<p>Mixed HTML line 47</p>
+mixed_python_48 = 48
+const mixedJavaScript49 = 49;
+int mixedJava50 = 50;
+<p>Mixed HTML line 51</p>
+mixed_python_52 = 52
+const mixedJavaScript53 = 53;
+int mixedJava54 = 54;
+<p>Mixed HTML line 55</p>
+mixed_python_56 = 56
+const mixedJavaScript57 = 57;
+int mixedJava58 = 58;
+<p>Mixed HTML line 59</p>
+mixed_python_60 = 60
+const mixedJavaScript61 = 61;
+int mixedJava62 = 62;
+<p>Mixed HTML line 63</p>
+mixed_python_64 = 64
+const mixedJavaScript65 = 65;
+int mixedJava66 = 66;
+<p>Mixed HTML line 67</p>
+mixed_python_68 = 68
+const mixedJavaScript69 = 69;
+int mixedJava70 = 70;
+<p>Mixed HTML line 71</p>
+mixed_python_72 = 72
+const mixedJavaScript73 = 73;
+int mixedJava74 = 74;
+<p>Mixed HTML line 75</p>
+mixed_python_76 = 76
+const mixedJavaScript77 = 77;
+int mixedJava78 = 78;
+<p>Mixed HTML line 79</p>
+mixed_python_80 = 80
+const mixedJavaScript81 = 81;
+int mixedJava82 = 82;
+<p>Mixed HTML line 83</p>
+mixed_python_84 = 84
+const mixedJavaScript85 = 85;
+int mixedJava86 = 86;
+<p>Mixed HTML line 87</p>
+mixed_python_88 = 88
+const mixedJavaScript89 = 89;
+int mixedJava90 = 90;
+<p>Mixed HTML line 91</p>
+mixed_python_92 = 92
+const mixedJavaScript93 = 93;
+int mixedJava94 = 94;
+<p>Mixed HTML line 95</p>
+mixed_python_96 = 96
+const mixedJavaScript97 = 97;
+int mixedJava98 = 98;
+<p>Mixed HTML line 99</p>
+mixed_python_100 = 100
+const mixedJavaScript101 = 101;
+int mixedJava102 = 102;
+<p>Mixed HTML line 103</p>
+mixed_python_104 = 104
+const mixedJavaScript105 = 105;
+int mixedJava106 = 106;
+<p>Mixed HTML line 107</p>
+mixed_python_108 = 108
+const mixedJavaScript109 = 109;
+int mixedJava110 = 110;

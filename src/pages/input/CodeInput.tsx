@@ -1,31 +1,53 @@
 import { useState, type ChangeEvent } from "react"
 import { validateCodeInput } from "./utils"
 
+type CodeInputState = {
+    fileName: string
+    language: string
+    lines: number
+    valid: string
+    code: string
+}
+
+type CodeInputEvent =
+    | ChangeEvent<HTMLTextAreaElement>
+    | ChangeEvent<HTMLInputElement>
+
 export const CodeInput = () => {
     console.log('CodeInput')
 
-    const [inputCode, setInputCode] = useState({
-        file: 'No file uploaded',
+    const [inputCode, setInputCode] = useState<CodeInputState>({
+        fileName: 'No file selected',
         language: 'No language detected',
         lines: 0,
         valid: 'Pending',
         code: ''
     })
 
-    const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
-        const code = e.target.value
-        const result = validateCodeInput(code)
+    const handleChange = async (e: CodeInputEvent) => {
+        let selectedFile: File | null = null
+        let code = ''
+        if (e.currentTarget instanceof HTMLTextAreaElement) {
+            code = e.currentTarget.value
+        } else {
+            selectedFile = e.currentTarget.files?.[0] ?? null
 
-        setInputCode({
-            ...inputCode,
-            file: code !== '' ? 'Pasted code' : 'No file uploaded',
-            code,
+            if (!selectedFile) return 
+            
+            code = await selectedFile.text()
+        }
+        const result = validateCodeInput(code, selectedFile?.name ?? '')
+
+        setInputCode((previous) => ({
+            ...previous,
+            fileName: selectedFile ? selectedFile.name : 'No file selected',
             language: result.language === 'unknown'
                 ? 'No language detected'
                 : result.language[0].toUpperCase() + result.language.slice(1),
             lines: result.lineCount,
             valid: result.valid ? 'Valid' : result.reason,
-        })
+            code
+        }))
     }
 
     return (
@@ -40,13 +62,13 @@ export const CodeInput = () => {
                     <button className="is-active" type="button">Paste</button>
                     <label htmlFor="file-upload">Upload</label>
                     <button type="button">AI Generate</button>
-                    <input className="file-input" id="file-upload" type="file" accept=".js,.jsx,.ts,.tsx,.py,.java,.html,.css,.json,.txt" />
+                    <input className="file-input" id="file-upload" type="file" accept=".js,.jsx,.ts,.tsx,.py,.java,.html,.css,.json,.txt" onChange={handleChange} />
                 </div>
             </div>
 
             <label className="code-editor" htmlFor="code-input">
                 <span className="code-editor__bar">
-                    <strong>{inputCode.file}</strong>
+                    <strong>{inputCode.fileName}</strong>
                     <span>{inputCode.language}</span>
                     <span>{inputCode.lines} lines</span>
                     <span
