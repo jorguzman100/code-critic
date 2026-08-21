@@ -1,31 +1,25 @@
 import ollama from "ollama/browser"
-import type { OllamaInputCodeResponse } from "../../types"
 
 export const askOllamaInputCode = async () => {
     const response = await ollama.chat({
-        model: 'gemma3:4b',
+        model: "qwen2.5-coder:7b",
         messages: [
             {
-                role: 'user',
-                content: askOllamaInputCodeMessageContent
-            }
+                role: "user",
+                content: askOllamaInputCodeMessageContent,
+            },
         ],
-        format: codeSampleSchema,
         options: {
-            temperature: 0,
-            num_predict: 6000
-        }
+            temperature: 0.2,
+            num_predict: 15000,
+        },
     })
 
-    const rawResponse = response.message.content
+    const rawCode = response.message.content
 
-    try {
-        const parsedResponse: OllamaInputCodeResponse =
-            JSON.parse(rawResponse)
-        return parsedResponse.code.join('\n')
-    } catch {
-        return rawResponse
-    }
+    return rawCode.replace(/^`{3,}[^\n]*\r?\n/, "")
+        .replace(/\r?\n`{3,}\s*$/, "")
+        .trim()
 }
 
 const supportedLanguages = [
@@ -73,74 +67,53 @@ const supportedLanguages = [
     "Mojo",
 ]
 
-// The schema constrains the JSON while Ollama generates it
-const codeSampleSchema = {
-    type: "object",
-    properties: {
-        case: {
-            type: "string",
-        },
-        case_description: {
-            type: "string",
-        },
-        language: {
-            type: "string",
-            enum: supportedLanguages,
-        },
-        file_name: {
-            type: "string",
-        },
-        code: {
-            type: "array",
-            minItems: 100,
-            maxItems: 100,
-
-            // Every array item must be one non-empty code line
-            items: {
-                type: "string",
-                minLength: 1,
-                pattern: "^[^\\r\\n]+$",
-            },
-        },
-    },
-    required: [
-        "case",
-        "case_description",
-        "language",
-        "file_name",
-        "code",
-    ],
-    additionalProperties: false,
-}
-
 const askOllamaInputCodeMessageContent = `
-Generate exactly one realistic, self-contained source-code sample for Code Critic.
+Return one complete source-code file for Code Critic.
 
-Choose any language allowed by the response schema. Treat every allowed language as eligible instead of always choosing popular languages.
+Choose one language from this list:
 
-Choose a realistic application scenario, such as order processing, inventory management, authentication, file processing, API handling, reporting, automation, database queries, game logic, scientific calculations, embedded systems, or developer tooling.
+${supportedLanguages.join(", ")}
 
-The case name must describe the application scenario, not an analysis type.
+MANDATORY OUTPUT RULES:
 
-The generated code must not target one specific analysis type. A user may later analyze it for quality, security, performance, maintainability, or any combination of them.
+- Return raw source code only
+- Never use Markdown code fences
+- Never write an introduction or explanation
+- The first character of your response must be part of the source code
+- Generate between 150 and 200 physical source-code lines
+- Put each statement, declaration, property, rule, or instruction on its own physical line
+- Before responding, silently count the physical lines
+- If the result has fewer than 150 lines, expand the program with additional real functionality
+- Do not finish the response until the program contains at least 150 physical lines
 
-The code may contain a believable mixture of good implementation choices and natural tradeoffs. Do not deliberately include every possible problem.
+PROGRAM REQUIREMENTS:
 
-Code requirements:
-
-- Produce valid and recognizable code in the selected language
-- Use a realistic filename and matching extension
-- Use one language consistently
-- If HTML/CSS is selected, generate HTML with embedded CSS
-- Make the example self-contained where practical
+- Create a realistic, self-contained, single-file application
+- Choose a clear application scenario
+- Use one programming language consistently
 - Prefer the language standard library
-- Avoid external packages unless essential
-- Include helpful comments only when the language supports comments
-- Make comments useful to a beginner
-- Do not explicitly label problems for the analyzer
-- Do not pad the code with repeated statements, numbered markers, placeholder comments, or meaningless lines
-- Include enough real logic for different analysis types to produce meaningful results
-- Do not analyze, repair, improve, or explain the generated code
+- Do not use external packages
+- Include at least 8 substantial functions, classes, procedures, queries, sections, rules, or equivalent language structures
+- Include realistic data structures or sample data
+- Include input validation
+- Include data creation and updates
+- Include searching, filtering, or transformation
+- Include at least one calculation
+- Include formatted output or report generation
+- Include error handling where the language supports it
+- Include a realistic entry point or usage example
+- Include natural strengths and tradeoffs that different code-analysis types can review
+- Use helpful comments only where natural
 
-Return only the structured JSON required by the supplied schema.
+FORBIDDEN PADDING:
+
+- No repeated comments
+- No numbered evidence markers
+- No repeated assignments
+- No meaningless placeholder functions
+- No blank-line padding
+- No long explanatory paragraphs inside comments
+- No TODO lists used only to increase the line count
+
+Return only the completed source-code file.
 `
