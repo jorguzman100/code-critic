@@ -1,13 +1,13 @@
-import type { ReactNode } from "react"
+import type { ChangeEvent, MouseEvent, ReactNode } from "react"
 
 export type ChildrenProps = {
-    children: ReactNode
+  children: ReactNode
 }
 
 export type FlowSummaryProps = {
-    eyebrow: string
-    title: string
-    description: string
+  eyebrow: string
+  title: string
+  description: string
 }
 
 export type AnalysisName = keyof Metrics
@@ -94,3 +94,28 @@ export type Metrics = {
     };
   };
 };
+
+
+// ********** input **********
+
+export type CodeInputState = {
+  fileName: string
+  language: string
+  lines: number
+  valid: string
+  code: string
+}
+
+export type CodeInputEvent =
+  | ChangeEvent<HTMLTextAreaElement>
+  | ChangeEvent<HTMLInputElement>
+  | MouseEvent<HTMLButtonElement>
+
+export type OllamaInputCodeResponse =
+  {
+    case: string
+    case_description: string
+    language: string
+    file_name: string
+    code: string[]
+  }

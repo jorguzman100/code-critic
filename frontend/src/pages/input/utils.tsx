@@ -1,3 +1,7 @@
+// I used AI to create this code 
+// since knowing all the paterns to identify each programming language is out of our capabilities 
+// and it is not the core of this project.
+
 export type SupportedLanguage =
     | "javascript"
     | "typescript"
