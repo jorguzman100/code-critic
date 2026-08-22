@@ -1,20 +1,10 @@
-import { useState } from "react"
-
 import { validateCodeInput } from "./utils"
-import type { CodeInputEvent, CodeInputState } from "../../types"
+import type { CodeInputEvent, CodeInputProps } from "../../types"
 import { askOllamaInputCode } from "./ollama"
 
 
-export const CodeInput = () => {
+export const CodeInput = ({inputCode, setInputCode}: CodeInputProps) => {
     console.log('CodeInput')
-
-    const [inputCode, setInputCode] = useState<CodeInputState>({
-        fileName: 'No file selected',
-        language: 'No language detected',
-        lines: 0,
-        valid: 'Pending',
-        code: ''
-    })
 
     const handleChange = async (e: CodeInputEvent) => {
         let selectedFile: File | null = null
@@ -33,7 +23,7 @@ export const CodeInput = () => {
         } else if (e.currentTarget instanceof HTMLButtonElement) {
             const button = e.currentTarget
             button.disabled = true
-            button.textContent = 'Generating...'
+            button.textContent = ''
             button.classList.add('is-generating')
             button.setAttribute('aria-busy', 'true')
 

@@ -1,4 +1,4 @@
-import type { ChangeEvent, MouseEvent, ReactNode } from "react"
+import type { ChangeEvent, Dispatch, MouseEvent, ReactNode, SetStateAction } from "react"
 
 export type ChildrenProps = {
   children: ReactNode
@@ -96,7 +96,12 @@ export type Metrics = {
 };
 
 
-// ********** input **********
+// ********** Code input **********
+
+export type CodeInputProps = {
+  inputCode: CodeInputState
+  setInputCode: Dispatch<SetStateAction<CodeInputState>>
+}
 
 export type CodeInputState = {
   fileName: string
@@ -111,11 +116,33 @@ export type CodeInputEvent =
   | ChangeEvent<HTMLInputElement>
   | MouseEvent<HTMLButtonElement>
 
-export type OllamaInputCodeResponse =
-  {
-    case: string
-    case_description: string
-    language: string
-    file_name: string
-    code: string[]
-  }
+
+
+// ********** Analysis type **********
+
+export type AnalysisTypeProps = {
+  analysis: AnalysisState
+  setAnalysis: Dispatch<SetStateAction<AnalysisState>>
+}
+
+export const ANALYSIS_TYPES = [
+  'quality',
+  'security',
+  'performance',
+  'maintainability',
+] as const
+
+export type AnalysisTypeName = (typeof ANALYSIS_TYPES)[number]
+
+export type AnalysisState = {
+  type: AnalysisTypeName
+  parameters: Record<string, string>
+}
+
+export type ParameterField = {
+  name: string
+  label: string
+  options: string[]
+}
+
+

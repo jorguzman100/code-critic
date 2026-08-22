@@ -1,4 +1,14 @@
-export const AnalysisType = () => {
+import { ANALYSIS_TYPES, type AnalysisTypeName, type AnalysisTypeProps } from "../../types"
+
+export const AnalysisType = ({ analysis, setAnalysis }: AnalysisTypeProps) => {
+
+    const handleAnalysisTypeChange = (type: AnalysisTypeName) => {
+        setAnalysis({
+            type,
+            parameters: {}
+        })
+    }
+
     return (
         <section className="analysis-type-area" aria-labelledby="analysis-type-title">
             <div className="section-title">
@@ -8,37 +18,15 @@ export const AnalysisType = () => {
             </div>
 
             <div className="analysis-row" aria-label="Analysis type">
-                <label className="analysis-option">
-                    <input id="analysis-quality" type="radio" name="analysis-type" defaultChecked />
-                    <span className="analysis-option__head">
-                        <span className="analysis-icon">Q</span>
-                        <strong>Quality</strong>
-                    </span>
-                </label>
-
-                <label className="analysis-option">
-                    <input id="analysis-security" type="radio" name="analysis-type" />
-                    <span className="analysis-option__head">
-                        <span className="analysis-icon">S</span>
-                        <strong>Security</strong>
-                    </span>
-                </label>
-
-                <label className="analysis-option">
-                    <input id="analysis-performance" type="radio" name="analysis-type" />
-                    <span className="analysis-option__head">
-                        <span className="analysis-icon">P</span>
-                        <strong>Performance</strong>
-                    </span>
-                </label>
-
-                <label className="analysis-option">
-                    <input id="analysis-maintainability" type="radio" name="analysis-type" />
-                    <span className="analysis-option__head">
-                        <span className="analysis-icon">M</span>
-                        <strong>Maintainability</strong>
-                    </span>
-                </label>
+                {ANALYSIS_TYPES.map(type => (
+                    <label key={type} className="analysis-option">
+                        <input id={`analysis-${type}`} type="radio" name="analysis-type" value={type} checked={analysis.type === type} onChange={() => handleAnalysisTypeChange(type)} />
+                        <span className="analysis-option__head">
+                            <span className="analysis-icon">{`${type[0].toUpperCase()}`}</span>
+                            <strong>{`${type[0].toUpperCase() + type.slice(1)}`}</strong>
+                        </span>
+                    </label>
+                ))}
             </div>
 
         </section>

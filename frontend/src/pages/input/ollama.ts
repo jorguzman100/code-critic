@@ -4,9 +4,13 @@ export const askOllamaInputCode = async () => {
     const response = await ollama.chat({
         model: "qwen2.5-coder:7b",
         messages: [
+            /* {
+                role: "system",
+                content: askOllamaInputCodeMessageSystem,
+            }, */
             {
                 role: "user",
-                content: askOllamaInputCodeMessageContent,
+                content: askOllamaInputCodeMessageContent(language),
             },
         ],
         options: {
@@ -22,7 +26,7 @@ export const askOllamaInputCode = async () => {
         .trim()
 }
 
-const supportedLanguages = [
+const languages = [
     "JavaScript",
     "HTML/CSS",
     "SQL",
@@ -67,12 +71,12 @@ const supportedLanguages = [
     "Mojo",
 ]
 
-const askOllamaInputCodeMessageContent = `
-Return one complete source-code file for Code Critic.
+const languageIndex = Math.floor(Math.random() * languages.length)
+const language = languages[languageIndex]
 
-Choose one language from this list:
-
-${supportedLanguages.join(", ")}
+// Original prompt that was consistently producing enough lines
+const askOllamaInputCodeMessageContent = (language: string) => `
+Return one complete source-code file for Code Critic using this language: ${language}.
 
 MANDATORY OUTPUT RULES:
 
@@ -114,6 +118,7 @@ FORBIDDEN PADDING:
 - No blank-line padding
 - No long explanatory paragraphs inside comments
 - No TODO lists used only to increase the line count
+- No AI claims, no Code Critic claims, no author claims, no user claims, no programing language claims
 
 Return only the completed source-code file.
 `

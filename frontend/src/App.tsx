@@ -1,15 +1,12 @@
 import { Header } from "./components/Header"
 import { Flow } from "./components/Flow"
-import { CodeInput } from "./pages/input/CodeInput"
-import { AnalysisType } from "./pages/input/AnalysisType"
-import { AnalysisParameters } from "./pages/input/AnalysisParameters"
-import { AISettings } from "./pages/input/AISettings"
 import { FlowFooter } from "./components/FlowFooter"
 import { Report } from "./pages/report/Report"
 import type { Metrics } from "./types"
 import { DevCards } from "./pages/developer/DevCards"
 import { AIResponseCard } from "./pages/developer/AIResponseCard"
 import { DevDashboard } from "./pages/developer/DevDashboard"
+import { InputFlow } from "./pages/input/InputFlow"
 
 function App() {
 
@@ -32,10 +29,6 @@ function App() {
   }
 
   const footers = {
-    input: (
-      <div className="setup-footer">
-        <button className="button button--primary" type="button">Run</button>
-      </div>),
     report: (
       <div className="report-footer">
         <strong>Export selected report</strong>
@@ -188,11 +181,7 @@ function App() {
     <div className="app">
       <Header />
       <Flow {...summaries.input}>
-        <CodeInput />
-        <AnalysisType />
-        <AnalysisParameters />
-        <AISettings />
-        <FlowFooter>{footers.input}</FlowFooter>
+        <InputFlow />
       </Flow>
       <Flow {...summaries.report}>
         <Report type="quality" {...metric.quality} />

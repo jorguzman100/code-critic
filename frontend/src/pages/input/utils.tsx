@@ -211,14 +211,14 @@ export const validateCodeInput = (
         };
     }
 
+    const detection = detectCodeLanguage(code, fileName);
+
     // The project requires submissions between 100 and 500 lines
     if (lineCount < 100) {
         return {
             valid: false,
             reason: "Code must contain at least 100 lines",
-            language: "unknown",
-            confidence: "low",
-            score: 0,
+            ...detection,
             lineCount,
         };
     }
@@ -227,14 +227,10 @@ export const validateCodeInput = (
         return {
             valid: false,
             reason: "Code cannot contain more than 500 lines",
-            language: "unknown",
-            confidence: "low",
-            score: 0,
+            ...detection,
             lineCount,
         };
     }
-
-    const detection = detectCodeLanguage(code, fileName);
 
     if (detection.language === "unknown") {
         return {

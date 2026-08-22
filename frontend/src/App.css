@@ -561,6 +561,7 @@ body:has(.theme-input:checked) .theme-toggle__knob {
   text-transform: uppercase;
 }
 
+
 .input-actions,
 .export-actions {
   display: flex;
@@ -792,16 +793,6 @@ pre::-webkit-scrollbar-thumb,
   gap: 0.5rem;
 }
 
-.analysis-form {
-  display: none;
-}
-
-body:has(#analysis-quality:checked) .analysis-form--quality,
-body:has(#analysis-security:checked) .analysis-form--security,
-body:has(#analysis-performance:checked) .analysis-form--performance,
-body:has(#analysis-maintainability:checked) .analysis-form--maintainability {
-  display: block;
-}
 
 .parameter-card {
   min-width: 0;
@@ -922,6 +913,16 @@ body:has(#analysis-maintainability:checked) .analysis-form--maintainability {
     border-color 160ms ease,
     background 160ms ease,
     color 160ms ease;
+}
+
+.select-menu summary.is-placeholder {
+  border-color: color-mix(in srgb, var(--accent-2) 20%, var(--border));
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.select-menu summary.is-placeholder::after {
+  color: color-mix(in srgb, var(--accent-2) 55%, var(--muted));
 }
 
 .select-menu summary:hover {
@@ -1750,23 +1751,53 @@ body:has(#analysis-maintainability:checked) .analysis-contract--maintainability 
   font-size: 0.88rem;
 }
 
+/* Provide a positioning container for the centered spinner */
+.input-actions .ai-generate-button {
+  position: relative;
+}
+
+/* Invisibly reserve the same width as the normal button text */
+.input-actions .ai-generate-button.is-generating::after {
+  content: "AI Generate";
+  visibility: hidden;
+}
+
 .input-actions .ai-generate-button.is-generating,
 .input-actions .ai-generate-button.is-generating:hover {
-  gap: 0.5rem;
   background: var(--accent);
   color: #02030a;
   cursor: wait;
   opacity: 0.8;
 }
 
+/* Center the spinner without allowing it to affect button dimensions */
 .ai-generate-button.is-generating::before {
+  position: absolute;
+  inset: 0;
   width: 0.8rem;
   height: 0.8rem;
+  margin: auto;
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
   content: "";
   animation: ai-generate-spin 0.7s linear infinite;
+}
+
+/* Visually disable Paste and Upload without changing their dimensions */
+.input-actions:has(.ai-generate-button.is-generating)
+  > button:not(.ai-generate-button),
+.input-actions:has(.ai-generate-button.is-generating)
+  > label {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* Remove the selected appearance from Paste while generating */
+.input-actions:has(.ai-generate-button.is-generating)
+  > .is-active {
+  background: transparent;
+  color: var(--muted);
 }
 
 @keyframes ai-generate-spin {
