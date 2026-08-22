@@ -1,21 +1,18 @@
 import ollama from "ollama/browser"
 
-export const askOllamaInputCode = async () => {
+
+export const askOllama = async (content) => {
     const response = await ollama.chat({
         model: "qwen2.5-coder:7b",
         messages: [
-            /* {
-                role: "system",
-                content: askOllamaInputCodeMessageSystem,
-            }, */
             {
                 role: "user",
-                content: askOllamaInputCodeMessageContent(language),
+                content: content === 'inputCode' ? inputCode : null
             },
         ],
         options: {
             temperature: 0.2,
-            num_predict: 15000,
+            num_predict: 6000,
         },
     })
 
@@ -75,7 +72,7 @@ const languageIndex = Math.floor(Math.random() * languages.length)
 const language = languages[languageIndex]
 
 // Original prompt that was consistently producing enough lines
-const askOllamaInputCodeMessageContent = (language: string) => `
+const inputCode = `
 Return one complete source-code file for Code Critic using this language: ${language}.
 
 MANDATORY OUTPUT RULES:

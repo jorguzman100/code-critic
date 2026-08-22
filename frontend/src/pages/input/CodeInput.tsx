@@ -1,9 +1,9 @@
 import { validateCodeInput } from "./utils"
 import type { CodeInputEvent, CodeInputProps } from "../../types"
-import { askOllamaInputCode } from "./ollama"
+import { askOllama } from "./ollama"
 
 
-export const CodeInput = ({inputCode, setInputCode}: CodeInputProps) => {
+export const CodeInput = ({ inputCode, setInputCode }: CodeInputProps) => {
     console.log('CodeInput')
 
     const handleChange = async (e: CodeInputEvent) => {
@@ -28,7 +28,7 @@ export const CodeInput = ({inputCode, setInputCode}: CodeInputProps) => {
             button.setAttribute('aria-busy', 'true')
 
             try {
-                code = await askOllamaInputCode()
+                code = await askOllama('inputCode')
                 fileName = 'Generated with AI'
             } finally {
                 button.disabled = false
