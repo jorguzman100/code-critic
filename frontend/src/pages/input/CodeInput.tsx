@@ -1,10 +1,11 @@
-import { validateCodeInput } from "./utils"
+import { validateCodeInput } from "./languageDetect"
 import type { CodeInputEvent, CodeInputProps } from "../../types"
 import { askOllama } from "./ollama"
 
 
 export const CodeInput = ({ inputCode, setInputCode }: CodeInputProps) => {
-    console.log('CodeInput')
+
+    const hasCode = inputCode.code.split('\n').length > 1
 
     const handleChange = async (e: CodeInputEvent) => {
         let selectedFile: File | null = null
@@ -36,8 +37,6 @@ export const CodeInput = ({ inputCode, setInputCode }: CodeInputProps) => {
                 button.classList.remove('is-generating')
                 button.removeAttribute('aria-busy')
             }
-
-            console.log(code)
         }
 
         const result = validateCodeInput(code, selectedFile?.name ?? '')
@@ -71,16 +70,21 @@ export const CodeInput = ({ inputCode, setInputCode }: CodeInputProps) => {
             </div>
 
             <label className="code-editor" htmlFor="code-input">
-                <span className="code-editor__bar">
-                    <strong>{inputCode.fileName}</strong>
-                    <span>{inputCode.language}</span>
-                    <span>{inputCode.lines} lines</span>
-                    <span
-                        className={`tag tag--${inputCode.valid === 'Valid' ? 'ok' : 'warn'}`}>
-                        {inputCode.valid}
+                {hasCode && (
+                    <span className="code-editor__bar">
+                        <strong>{inputCode.fileName}</strong>
+                        <span>{inputCode.language}</span>
+                        <span>{inputCode.lines} lines</span>
+                        <span
+                            className={`tag tag--${inputCode.valid === 'Valid' ? 'ok' : 'warn'}`}>
+                            {inputCode.valid}
+                        </span>
                     </span>
-                </span>
-                <textarea id="code-input" spellCheck="false" wrap="off" value={inputCode.code} onChange={handleChange} />
+                )}
+                <textarea
+                    id="code-input" spellCheck="false" wrap="off"
+                    value={inputCode.code}
+                    onChange={handleChange} />
             </label>
         </section>
     )

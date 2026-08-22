@@ -1,11 +1,4 @@
-import { useState } from "react"
-
-export const AISettings = () => {
-    const [aiSettings, setAISettings] = useState({
-        temperature: 0.3,
-        tokens: 3000,
-        top_p: 0.9
-    })
+export const AISettings = ({ aiSettings, setAISettings }) => {
 
     const handleAISettingsChange = (e) => {
         const {name, value} = e.currentTarget

@@ -1,4 +1,5 @@
 import type { ChangeEvent, Dispatch, MouseEvent, ReactNode, SetStateAction } from "react"
+import type { supportedLanguages } from "./pages/input/languageDetect"
 
 export type ChildrenProps = {
   children: ReactNode
@@ -116,6 +117,35 @@ export type CodeInputEvent =
   | ChangeEvent<HTMLInputElement>
   | MouseEvent<HTMLButtonElement>
 
+export type DetectableLanguage =
+    (typeof supportedLanguages)[number];
+
+export type SupportedLanguage =
+    | DetectableLanguage
+    | "unknown";
+
+export type LanguageDetection = {
+    language: SupportedLanguage;
+    confidence: "high" | "medium" | "low";
+    score: number;
+};
+
+export type CodeValidation = LanguageDetection & {
+    valid: boolean;
+    reason: string;
+    lineCount: number;
+};
+
+export type LanguageRule = {
+    pattern: RegExp;
+    weight: number;
+};
+
+export type LanguageDefinition = {
+    extensions: string[];
+    rules: LanguageRule[];
+};
+
 
 
 // ********** Analysis type **********
@@ -145,4 +175,26 @@ export type ParameterField = {
   options: string[]
 }
 
-
+export const PARAMETER_FIELDS: Record<AnalysisTypeName, ParameterField[]> = {
+    quality: [
+        { name: 'strictness', label: 'Strictness', options: ['High', 'Medium', 'Low'] },
+        { name: 'naming', label: 'Naming conventions', options: ['camelCase', 'snake_case', 'PascalCase'] },
+        { name: 'structure', label: 'Structure', options: ['Functional modules', 'Class-based modules', 'Framework components'] }
+    ],
+    security: [
+        { name: 'framework', label: 'Security framework', options: ['OWASP ASVS', 'OWASP Top 10', 'CWE'] },
+        { name: 'severity', label: 'Severity threshold', options: ['Critial only', 'High and above', 'Medium and above'] },
+        { name: 'category', label: 'Vulnerability category', options: ['Input validation', 'Authentication', 'Data exposure'] }
+    ],
+    performance: [
+        { name: 'priority', label: 'Performance priority', options: ['Runtime speed', 'Memory usage', 'Network cost'] },
+        { name: 'focus', label: 'Algorithm focus', options: ['Loops and data access', 'Async behaviour', 'Rendering work'] },
+        { name: 'resourceConstraint', label: 'Resource constraint', options: ['No constraint', 'Limited memory', 'Limited network'] }
+    ],
+    maintainability: [
+        { name: 'complexity', label: 'Complexity tolerance', options: ['Low', 'Moderate', 'High'] },
+        { name: 'dependencies', label: 'Dependency analysis', options: ['Direct dependencies', 'Direct and transitive', 'Full module graph'] },
+        { name: 'debt', label: 'Technical debt assessment', options: ['Refactor priority', 'Change risk', 'Future cost'] },
+        { name: 'naming', label: 'Naming conventions', options: ['Language conventions', 'Project conventions', 'Custom conventions'] }
+    ]
+}

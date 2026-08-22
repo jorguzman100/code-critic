@@ -2,6 +2,8 @@
 // since knowing all the paterns to identify each programming language is out of our capabilities 
 // and it is not the core of this project.
 
+import type { CodeValidation, DetectableLanguage, LanguageDefinition, LanguageDetection, SupportedLanguage } from "../../types";
+
 export const supportedLanguages = [
     "javascript",
     "html",
@@ -49,34 +51,7 @@ export const supportedLanguages = [
     "json",
 ] as const;
 
-export type DetectableLanguage =
-    (typeof supportedLanguages)[number];
 
-export type SupportedLanguage =
-    | DetectableLanguage
-    | "unknown";
-
-export type LanguageDetection = {
-    language: SupportedLanguage;
-    confidence: "high" | "medium" | "low";
-    score: number;
-};
-
-export type CodeValidation = LanguageDetection & {
-    valid: boolean;
-    reason: string;
-    lineCount: number;
-};
-
-type LanguageRule = {
-    pattern: RegExp;
-    weight: number;
-};
-
-type LanguageDefinition = {
-    extensions: string[];
-    rules: LanguageRule[];
-};
 
 // Preserve familiar display names for special language labels
 const languageLabels: Partial<

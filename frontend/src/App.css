@@ -1035,6 +1035,21 @@ pre::-webkit-scrollbar-thumb,
   color: #02030a;
 }
 
+/* Override the normal and hover appearance when the button is disabled */
+.button:disabled,
+.button:disabled:hover {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transform: none;
+  border-color: var(--border);
+  background: var(--panel-2);
+  color: var(--muted);
+}
+
+.report-panel {
+  border-color: color-mix(in srgb, var(--accent-2) 35%, var(--border));
+}
+
 .report-panel {
   border-color: color-mix(in srgb, var(--accent-2) 35%, var(--border));
 }
