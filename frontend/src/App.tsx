@@ -11,6 +11,7 @@ function App() {
 
   const [aiAnalysisResponse, setAIAnalysisResponse] = useState()
   const [normalizedInput, setNormalizedInput] = useState()
+  const [analysisPrompt, setAnalysisPrompt] = useState()
 
   const summaries = {
     input: {
@@ -181,6 +182,7 @@ function App() {
       <Flow {...summaries.input}>
         <InputFlow
           setNormalizedInput={setNormalizedInput}
+          setAnalysisPrompt={setAnalysisPrompt}
           setAIAnalysisResponse={setAIAnalysisResponse}
         />
       </Flow>
@@ -194,6 +196,7 @@ function App() {
       <Flow {...summaries.developer}>
         <DevFlow
           normalizedInput={normalizedInput}
+          analysisPrompt={analysisPrompt}
           aiAnalysisResponse={aiAnalysisResponse}
         />
       </Flow>

@@ -1072,18 +1072,12 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
 }
 
 .analysis-contract {
-  display: none;
+  display: grid;
   grid-column: 1 / -1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--gap);
 }
 
-body:has(#analysis-quality:checked) .analysis-contract--quality,
-body:has(#analysis-security:checked) .analysis-contract--security,
-body:has(#analysis-performance:checked) .analysis-contract--performance,
-body:has(#analysis-maintainability:checked) .analysis-contract--maintainability {
-  display: grid;
-}
 
 .dev-stage--wide,
 .dev-dashboard {

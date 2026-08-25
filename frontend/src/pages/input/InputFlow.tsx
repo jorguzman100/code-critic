@@ -7,7 +7,7 @@ import { AISettings } from "./AISettings"
 import { generateAnalysis } from "./ollama"
 
 
-export const InputFlow = ({ setNormalizedInput, setAIAnalysisResponse }) => {
+export const InputFlow = ({ setNormalizedInput, setAnalysisPrompt, setAIAnalysisResponse }) => {
 
     const [inputCode, setInputCode] = useState<CodeInputState>({
         fileName: '',
@@ -68,7 +68,7 @@ export const InputFlow = ({ setNormalizedInput, setAIAnalysisResponse }) => {
             const normalizedInput = normalizeInput()
             setNormalizedInput(normalizedInput)
             console.log('InputFlow - normalizedInput: ', normalizedInput)
-            const responseText = await generateAnalysis(normalizedInput)
+            const responseText = await generateAnalysis(normalizedInput, setAnalysisPrompt)
             const responseJson = JSON.parse(responseText)
             setAIAnalysisResponse(responseJson)
             console.log('InputFlow - response: ', responseJson)

@@ -86,13 +86,26 @@ export const generateInputCode = async (
 
 // Generate one structured analysis from validated normalized input
 export const generateAnalysis = async (
-    input: NormalizedAnalysisInput
+    input: NormalizedAnalysisInput,
+    setAnalysisPrompt
 ): Promise<string> => {
     const settings: AISettingsState = {
         temperature: input.generation_params.temperature,
         tokens: input.generation_params.max_tokens,
         top_p: input.generation_params.top_p
     }
+    setAnalysisPrompt(
+`${ANALYSIS_SYSTEM_PROMPT}
+
+${createAnalysisPrompt({
+    ...input,
+    code: {
+        ...input.code,
+        content: '{{Code goes here}} (not displayed to avoid huge string)'
+    }
+})}
+`
+    )
 
     return sendOllamaRequest(
         {

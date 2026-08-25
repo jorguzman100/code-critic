@@ -3,8 +3,8 @@ import { CODE_GENERATION_LANGUAGES } from "./languages"
 
 
 // Shared rules apply to every analysis type
-export const ANALYSIS_SYSTEM_PROMPT = `
-You are Code Critic, a static source-code analysis assistant.
+export const ANALYSIS_SYSTEM_PROMPT =
+    `You are Code Critic, a static source-code analysis assistant.
 
 Analyze the supplied source code for exactly one requested analysis type:
 quality, security, performance, or maintainability.
@@ -84,8 +84,7 @@ calculates them after validating the response.
 conclusions, or properties outside the supplied response schema.
 
 Return one JSON object matching the supplied response schema.
-Return JSON only.
-`
+Return JSON only.`
 
 
 // Add common input fields once while keeping parameters analysis-specific
@@ -93,8 +92,8 @@ const createInputData = (
     input: NormalizedAnalysisInput,
     parameterFields: string
 ): string => {
-    return `
-<input_data>
+    return (
+`<input_data>
   <analysis_type>${input.analysis_type}</analysis_type>
 
   <code>
@@ -111,6 +110,7 @@ ${parameterFields}
   </parameters>
 </input_data>
 `
+    )
 }
 
 // Quality and maintainability use the same naming interpretation
