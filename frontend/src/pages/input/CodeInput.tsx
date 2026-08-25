@@ -1,10 +1,11 @@
 import { validateCodeInput } from "./languageDetect"
 import type { CodeInputEvent, CodeInputProps } from "../../types"
-import { askOllama } from "./ollama"
+import { generateInputCode } from "./ollama"
+import { getLanguageLabel } from "./languages"
 
 
-export const CodeInput = ({ inputCode, setInputCode }: CodeInputProps) => {
-
+export const CodeInput = ({ inputCode, setInputCode, aiSettings }: CodeInputProps) => {
+    console.log('Code Input - aiSettings: ', aiSettings)
     const hasCode = inputCode.code.split('\n').length > 1
 
     const handleChange = async (e: CodeInputEvent) => {
@@ -29,7 +30,10 @@ export const CodeInput = ({ inputCode, setInputCode }: CodeInputProps) => {
             button.setAttribute('aria-busy', 'true')
 
             try {
-                code = await askOllama('inputCode')
+                const rawCode = await generateInputCode(aiSettings)
+                code = rawCode.replace(/^`{3,}[^\n]*\r?\n/, "")
+                    .replace(/\r?\n`{3,}\s*$/, "")
+                    .trim()
                 fileName = 'Generated with AI'
             } finally {
                 button.disabled = false
@@ -46,7 +50,7 @@ export const CodeInput = ({ inputCode, setInputCode }: CodeInputProps) => {
             fileName,
             language: result.language === 'unknown'
                 ? 'No language detected'
-                : result.language[0].toUpperCase() + result.language.slice(1),
+                : getLanguageLabel(result.language),
             lines: result.lineCount,
             valid: result.valid ? 'Valid' : result.reason,
             code
@@ -64,7 +68,7 @@ export const CodeInput = ({ inputCode, setInputCode }: CodeInputProps) => {
                 <div className="input-actions" aria-label="Input method">
                     <button className="is-active" type="button">Paste</button>
                     <label htmlFor="file-upload">Upload</label>
-                    <input className="file-input" id="file-upload" type="file" accept=".js,.jsx,.ts,.tsx,.py,.java,.html,.css,.json,.txt" onChange={handleChange} />
+                    <input className="file-input" id="file-upload" type="file" onChange={handleChange} />
                     <button type="button" className="ai-generate-button" onClick={handleChange}>AI Generate</button>
                 </div>
             </div>

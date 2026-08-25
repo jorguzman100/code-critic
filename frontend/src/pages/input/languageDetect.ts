@@ -2,93 +2,8 @@
 // since knowing all the paterns to identify each programming language is out of our capabilities 
 // and it is not the core of this project.
 
-import type { CodeValidation, DetectableLanguage, LanguageDefinition, LanguageDetection, SupportedLanguage } from "../../types";
-
-export const supportedLanguages = [
-    "javascript",
-    "html",
-    "css",
-    "sql",
-    "python",
-    "bash",
-    "typescript",
-    "java",
-    "csharp",
-    "cpp",
-    "powershell",
-    "c",
-    "php",
-    "go",
-    "rust",
-    "kotlin",
-    "lua",
-    "assembly",
-    "ruby",
-    "dart",
-    "swift",
-    "r",
-    "groovy",
-    "visual-basic",
-    "vba",
-    "matlab",
-    "perl",
-    "gdscript",
-    "elixir",
-    "scala",
-    "delphi",
-    "lisp",
-    "micropython",
-    "zig",
-    "erlang",
-    "fortran",
-    "ada",
-    "fsharp",
-    "ocaml",
-    "gleam",
-    "prolog",
-    "cobol",
-    "mojo",
-    "json",
-] as const;
-
-
-
-// Preserve familiar display names for special language labels
-const languageLabels: Partial<
-    Record<SupportedLanguage, string>
-> = {
-    html: "HTML",
-    css: "CSS",
-    sql: "SQL",
-    bash: "Bash/Shell",
-    csharp: "C#",
-    cpp: "C++",
-    powershell: "PowerShell",
-    php: "PHP",
-    r: "R",
-    "visual-basic": "Visual Basic (.NET)",
-    vba: "VBA",
-    matlab: "MATLAB",
-    gdscript: "GDScript",
-    micropython: "MicroPython",
-    fsharp: "F#",
-    ocaml: "OCaml",
-    cobol: "COBOL",
-    json: "JSON",
-};
-
-export const getLanguageLabel = (
-    language: SupportedLanguage,
-) => {
-    if (language === "unknown") {
-        return "Unknown";
-    }
-
-    return (
-        languageLabels[language] ??
-        language[0].toUpperCase() + language.slice(1)
-    );
-};
+import type { CodeValidation, LanguageDefinition, LanguageDetection } from "../../types";
+import { SUPPORTED_LANGUAGES, type DetectableLanguage } from "./languages";
 
 // Count up to three matches so repetition does not dominate
 const countMatches = (
@@ -1480,7 +1395,7 @@ export const detectCodeLanguage = (
     >;
 
     // Calculate one score for every supported language
-    for (const language of supportedLanguages) {
+    for (const language of SUPPORTED_LANGUAGES) {
         const definition =
             languageDefinitions[language];
 

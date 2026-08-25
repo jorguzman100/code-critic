@@ -1,12 +1,13 @@
-import { useState } from "react"
-import { PARAMETER_FIELDS, type AnalysisState, type CodeInputState } from "../../types"
+import { useState, type MouseEvent } from "react"
+import { PARAMETER_FIELDS, type AnalysisState, type CodeInputState, type NormalizedAnalysisInput } from "../../types"
 import { CodeInput } from "./CodeInput"
 import { AnalysisType } from "./AnalysisType"
 import { AnalysisParameters } from "./AnalysisParameters"
 import { AISettings } from "./AISettings"
+import { generateAnalysis } from "./ollama"
 
 
-export const InputFlow = () => {
+export const InputFlow = ({ setNormalizedInput, setAIAnalysisResponse }) => {
 
     const [inputCode, setInputCode] = useState<CodeInputState>({
         fileName: '',
@@ -27,21 +28,19 @@ export const InputFlow = () => {
         top_p: 0.9
     })
 
+
     const validateInput = () => {
-        const selectedPatameterCount =
+        const selectedParameterCount =
             Object.values(analysis.parameters).filter(Boolean).length
 
         const parametersReady =
-            selectedPatameterCount ===
+            selectedParameterCount ===
             PARAMETER_FIELDS[analysis.type].length
 
-        const isValid = inputCode.valid === 'Valid' &&
-            analysis.type !== '' && parametersReady
-
-        return isValid
+        return inputCode.valid === 'Valid' && parametersReady
     }
 
-    const normalizeInput = () => {
+    const normalizeInput = (): NormalizedAnalysisInput => {
         return {
             "analysis_type": analysis.type,
             "code": {
@@ -59,16 +58,32 @@ export const InputFlow = () => {
         }
     }
 
-    const handleRun = () => {
-        const normalizedInput = normalizeInput()
-        console.log(normalizedInput)
-        // askOllama()
+    const handleRun = async (e: MouseEvent<HTMLButtonElement>) => {
+        const button = e.currentTarget
+        button.disabled = true
+        button.textContent = 'Generating...'
+        button.classList.add('is-generating')
+        button.setAttribute('aria-busy', 'true')
+        try {
+            const normalizedInput = normalizeInput()
+            setNormalizedInput(normalizedInput)
+            console.log('InputFlow - normalizedInput: ', normalizedInput)
+            const responseText = await generateAnalysis(normalizedInput)
+            const responseJson = JSON.parse(responseText)
+            setAIAnalysisResponse(responseJson)
+            console.log('InputFlow - response: ', responseJson)
+        } finally {
+            button.disabled = false
+            button.textContent = 'Generate Analysis'
+            button.classList.remove('is-generating')
+            button.removeAttribute('aria-busy')
+        }
     }
 
 
     return (
         <>
-            <CodeInput inputCode={inputCode} setInputCode={setInputCode} />
+            <CodeInput inputCode={inputCode} setInputCode={setInputCode} aiSettings={aiSettings} />
             <AnalysisType analysis={analysis} setAnalysis={setAnalysis} />
             <AnalysisParameters analysis={analysis} setAnalysis={setAnalysis} />
             <AISettings aiSettings={aiSettings} setAISettings={setAISettings} />

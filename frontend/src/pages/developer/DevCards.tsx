@@ -1,12 +1,12 @@
 import { DevCard } from "./DevCard"
 
-export const DevCards = () => {
+export const DevCards = ({ normalizedInput }) => {
     return (
         <section
             className="analysis-contract analysis-contract--quality"
             aria-label="Quality AI contract"
         >
-            <DevCard />
+            <DevCard normalizedInput={normalizedInput} />
             <DevCard />
         </section>
     )

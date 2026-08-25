@@ -1,6 +1,9 @@
-export const AISettings = ({ aiSettings, setAISettings }) => {
+import type { ChangeEvent } from "react"
+import type { AISettingsProps } from "../../types"
 
-    const handleAISettingsChange = (e) => {
+export const AISettings = ({ aiSettings, setAISettings }: AISettingsProps) => {
+
+    const handleAISettingsChange = (e: ChangeEvent<HTMLInputElement>) => {
         const {name, value} = e.currentTarget
 
         setAISettings(prev => ({
@@ -31,7 +34,7 @@ export const AISettings = ({ aiSettings, setAISettings }) => {
                         <strong>{aiSettings.tokens}</strong>
                     </span>
                     <input 
-                    type="range" min="1500" max="6000" step="100" 
+                    type="range" min="1500" max="9000" step="100" 
                     name='tokens'
                     value={aiSettings.tokens} 
                     onChange={handleAISettingsChange}

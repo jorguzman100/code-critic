@@ -1,121 +1,116 @@
-import ollama from "ollama/browser"
+import ollama, { type ChatRequest } from "ollama/browser"
+
+import type {
+    AISettingsState,
+    NormalizedAnalysisInput
+} from "../../types"
+
+import {
+    ANALYSIS_SYSTEM_PROMPT,
+    createAnalysisPrompt,
+    createInputCodePrompt
+} from "./ollamaPrompts"
+
+import { ANALYSIS_RESPONSE_SCHEMA } from "./analysisResponseSchema"
 
 
-export const askOllama = async (content) => {
-    const response = await ollama.chat({
-        model: "qwen2.5-coder:7b",
-        messages: [
-            {
-                role: "user",
-                content: content === 'inputCode' ? inputCode : null
-            },
-        ],
-        options: {
-            temperature: 0.2,
-            num_predict: 6000,
-        },
-    })
+// Keep provider-specific configuration in the provider service
+export const MODEL = "qwen2.5-coder:7b"
 
-    const rawCode = response.message.content
+const CONTEXT_WINDOW = 32768
+const KEEP_ALIVE = "30m"
 
-    return rawCode.replace(/^`{3,}[^\n]*\r?\n/, "")
-        .replace(/\r?\n`{3,}\s*$/, "")
-        .trim()
+type CompleteChatRequest = ChatRequest & {
+    stream: false
 }
 
-const languages = [
-    "JavaScript",
-    "HTML/CSS",
-    "SQL",
-    "Python",
-    "Bash/Shell",
-    "TypeScript",
-    "Java",
-    "C#",
-    "C++",
-    "PowerShell",
-    "C",
-    "PHP",
-    "Go",
-    "Rust",
-    "Kotlin",
-    "Lua",
-    "Assembly",
-    "Ruby",
-    "Dart",
-    "Swift",
-    "R",
-    "Groovy",
-    "Visual Basic (.NET)",
-    "VBA",
-    "MATLAB",
-    "Perl",
-    "GDScript",
-    "Elixir",
-    "Scala",
-    "Delphi",
-    "Lisp",
-    "MicroPython",
-    "Zig",
-    "Erlang",
-    "Fortran",
-    "Ada",
-    "F#",
-    "OCaml",
-    "Gleam",
-    "Prolog",
-    "COBOL",
-    "Mojo",
-]
 
-const languageIndex = Math.floor(Math.random() * languages.length)
-const language = languages[languageIndex]
+// Translate application settings into Ollama option names
+const createOllamaOptions = ({
+    temperature,
+    tokens,
+    top_p
+}: AISettingsState) => {
+    return {
+        num_ctx: CONTEXT_WINDOW,
+        num_predict: tokens,
+        temperature,
+        top_p
+    }
+}
 
-// Original prompt that was consistently producing enough lines
-const inputCode = `
-Return one complete source-code file for Code Critic using this language: ${language}.
 
-MANDATORY OUTPUT RULES:
+// Return only the generated content and hide provider errors from the UI
+const sendOllamaRequest = async (
+    request: CompleteChatRequest
+): Promise<string> => {
+    console.log('sendOllamaRequest() - request: ', request)
+    try {
+        const response = await ollama.chat(request)
+        const content = response.message.content.trim()
 
-- Return raw source code only
-- Never use Markdown code fences
-- Never write an introduction or explanation
-- The first character of your response must be part of the source code
-- Generate between 150 and 200 physical source-code lines
-- Put each statement, declaration, property, rule, or instruction on its own physical line
-- Before responding, silently count the physical lines
-- If the result has fewer than 150 lines, expand the program with additional real functionality
-- Do not finish the response until the program contains at least 150 physical lines
+        if (!content) {
+            throw new Error("Ollama returned an empty response")
+        }
 
-PROGRAM REQUIREMENTS:
+        return content
+    } catch (error) {
+        console.error("Ollama request failed", error)
 
-- Create a realistic, self-contained, single-file application
-- Choose a clear application scenario
-- Use one programming language consistently
-- Prefer the language standard library
-- Do not use external packages
-- Include at least 8 substantial functions, classes, procedures, queries, sections, rules, or equivalent language structures
-- Include realistic data structures or sample data
-- Include input validation
-- Include data creation and updates
-- Include searching, filtering, or transformation
-- Include at least one calculation
-- Include formatted output or report generation
-- Include error handling where the language supports it
-- Include a realistic entry point or usage example
-- Include natural strengths and tradeoffs that different code-analysis types can review
-- Use helpful comments only where natural
+        // Preserve and rethrow the original error
+        throw error
+    }
+}
 
-FORBIDDEN PADDING:
 
-- No repeated comments
-- No numbered evidence markers
-- No repeated assignments
-- No meaningless placeholder functions
-- No blank-line padding
-- No long explanatory paragraphs inside comments
-- No TODO lists used only to increase the line count
-- No AI claims, no Code Critic claims, no author claims, no user claims, no programing language claims
+// Generate sample code before normalized analysis input exists
+export const generateInputCode = async (
+    settings: AISettingsState
+): Promise<string> => {
+    return sendOllamaRequest(
+        {
+            model: MODEL,
+            messages: [
+                {
+                    role: "user",
+                    content: createInputCodePrompt()
+                }
+            ],
+            stream: false,
+            keep_alive: KEEP_ALIVE,
+            options: createOllamaOptions(settings)
+        }
+    )
+}
 
-Return only the completed source-code file.
-`
+
+// Generate one structured analysis from validated normalized input
+export const generateAnalysis = async (
+    input: NormalizedAnalysisInput
+): Promise<string> => {
+    const settings: AISettingsState = {
+        temperature: input.generation_params.temperature,
+        tokens: input.generation_params.max_tokens,
+        top_p: input.generation_params.top_p
+    }
+
+    return sendOllamaRequest(
+        {
+            model: MODEL,
+            messages: [
+                {
+                    role: "system",
+                    content: ANALYSIS_SYSTEM_PROMPT
+                },
+                {
+                    role: "user",
+                    content: createAnalysisPrompt(input)
+                }
+            ],
+            stream: false,
+            keep_alive: KEEP_ALIVE,
+            format: ANALYSIS_RESPONSE_SCHEMA,
+            options: createOllamaOptions(settings)
+        }
+    )
+}

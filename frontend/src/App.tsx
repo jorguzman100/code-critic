@@ -1,14 +1,16 @@
+import { useState } from "react"
+import type { Metrics } from "./types"
 import { Header } from "./components/Header"
 import { Flow } from "./components/Flow"
 import { FlowFooter } from "./components/FlowFooter"
 import { Report } from "./pages/report/Report"
-import type { Metrics } from "./types"
-import { DevCards } from "./pages/developer/DevCards"
-import { AIResponseCard } from "./pages/developer/AIResponseCard"
-import { DevDashboard } from "./pages/developer/DevDashboard"
 import { InputFlow } from "./pages/input/InputFlow"
+import { DevFlow } from "./pages/developer/DevFlow"
 
 function App() {
+
+  const [aiAnalysisResponse, setAIAnalysisResponse] = useState()
+  const [normalizedInput, setNormalizedInput] = useState()
 
   const summaries = {
     input: {
@@ -37,10 +39,6 @@ function App() {
           <button className="button" type="button">Markdown</button>
           <button className="button" type="button">HTML</button>
         </div>
-      </div>),
-    developer: (
-      <div className="developer-footer">
-        <button className="button button--primary" type="button">Re-run analysis</button>
       </div>)
   }
 
@@ -181,7 +179,10 @@ function App() {
     <div className="app">
       <Header />
       <Flow {...summaries.input}>
-        <InputFlow />
+        <InputFlow
+          setNormalizedInput={setNormalizedInput}
+          setAIAnalysisResponse={setAIAnalysisResponse}
+        />
       </Flow>
       <Flow {...summaries.report}>
         <Report type="quality" {...metric.quality} />
@@ -191,10 +192,10 @@ function App() {
         <FlowFooter>{footers.report}</FlowFooter>
       </Flow>
       <Flow {...summaries.developer}>
-        <DevCards />
-        <AIResponseCard />
-        <DevDashboard />
-        <FlowFooter>{footers.developer}</FlowFooter>
+        <DevFlow
+          normalizedInput={normalizedInput}
+          aiAnalysisResponse={aiAnalysisResponse}
+        />
       </Flow>
     </div>
   )

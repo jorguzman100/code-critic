@@ -6,7 +6,10 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores([
+    'dist',
+    "src/pages/input/code-samples/**"
+  ]),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
