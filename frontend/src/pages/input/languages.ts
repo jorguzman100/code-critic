@@ -93,6 +93,11 @@ export const getLanguageLabel = (
     )
 }
 
+export const CODE_INPUT_LIMITS = {
+    minimum: 100,
+    maximum: 500
+}
+
 export const CODE_GENERATION_LANGUAGES =
     SUPPORTED_LANGUAGES
         .filter((language) => language !== "json")

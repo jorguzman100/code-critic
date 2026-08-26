@@ -3,7 +3,7 @@
 // and it is not the core of this project.
 
 import type { CodeValidation, LanguageDefinition, LanguageDetection } from "../../types";
-import { SUPPORTED_LANGUAGES, type DetectableLanguage } from "./languages";
+import { CODE_INPUT_LIMITS, SUPPORTED_LANGUAGES, type DetectableLanguage } from "./languages";
 
 // Count up to three matches so repetition does not dominate
 const countMatches = (
@@ -1503,7 +1503,7 @@ export const validateCodeInput = (
         detectCodeLanguage(code, fileName);
 
     // The project requires between 100 and 500 lines
-    if (lineCount < 100) {
+    if (lineCount < CODE_INPUT_LIMITS.minimum) {
         return {
             valid: false,
             reason:
@@ -1513,7 +1513,7 @@ export const validateCodeInput = (
         };
     }
 
-    if (lineCount > 500) {
+    if (lineCount > CODE_INPUT_LIMITS.maximum) {
         return {
             valid: false,
             reason:

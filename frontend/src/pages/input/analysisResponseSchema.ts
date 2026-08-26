@@ -1,206 +1,107 @@
-import { ANALYSIS_TYPES } from "../../types"
+import { ANALYSIS_CONFIG } from "../../types"
 
+const CHECK_FIELDS = {
+  title: {
+    type: "string",
+    minLength: 2,
+    maxLength: 60
+  },
 
-// Accepted values to standarize AI responses
-export const CHECK_STATUSES = [
-    "pass",
-    "needs_work",
-    "review",
-    "unknown",
-    "not_applicable",
-    "confirmed_issue"
-] as const
+  status: {
+    type: "string",
+    enum: [
+      "pass",
+      "needs_work",
+      "confirmed_issue",
+      "review",
+      "unknown",
+      "not_applicable"
+    ]
+  },
 
-export const SEVERITIES = [
-    "none",
-    "low",
-    "medium",
-    "high",
-    "critical"
-] as const
+  severity: {
+    type: "string",
+    enum: ["none", "low", "medium", "high", "critical"]
+  },
 
-export const CONFIDENCE_LEVELS = [
-    "high",
-    "medium",
-    "low"
-] as const
+  code_section: {
+    type: "string",
+    minLength: 1,
+    maxLength: 80
+  },
 
-export const ACTION_PRIORITIES = [
-    "important",
-    "recommended",
-    "optional"
-] as const
+  line_start: {
+    type: ["integer", "null"]
+  },
 
-// The actual schema
-export const ANALYSIS_RESPONSE_SCHEMA = {
+  line_end: {
+    type: ["integer", "null"]
+  },
+
+  explanation: {
+    type: "string",
+    minLength: 1,
+    maxLength: 280
+  },
+
+  action: {
+    type: ["string", "null"],
+    minLength: 1,
+    maxLength: 240
+  }
+}
+
+const CHECK_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: CHECK_FIELDS,
+  required: Object.keys(CHECK_FIELDS)
+}
+
+export const createAnalysisResponseSchema = (analysisType) => {
+  const metricNames = ANALYSIS_CONFIG[analysisType].metrics.map(
+    (metric) => metric.name
+  )
+
+  const metricProperties = Object.fromEntries(
+    metricNames.map((name) => [
+      name,
+      {
+        type: "array",
+        minItems: 1,
+        items: CHECK_SCHEMA
+      }
+    ])
+  )
+
+  return {
     type: "object",
     additionalProperties: false,
+
     properties: {
-        analysis_type: {
-            type: "string",
-            enum: [...ANALYSIS_TYPES]
-        },
-        summary: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-                headline: {
-                    type: "string"
-                },
-                explanation: {
-                    type: "string"
-                },
-                rating: {
-                    type: ["string", "null"]
-                },
-                confidence: {
-                    type: "string",
-                    enum: [...CONFIDENCE_LEVELS]
-                }
-            },
-            required: [
-                "headline",
-                "explanation",
-                "rating",
-                "confidence"
-            ]
-        },
-        metrics: {
-            type: "array",
-            minItems: 3,
-            maxItems: 3,
-            items: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                    id: {
-                        type: "string",
-                        pattern: "^[a-z][a-z0-9_]*$"
-                    },
-                    label: {
-                        type: "string"
-                    },
-                    explanation: {
-                        type: "string"
-                    },
-                    checks: {
-                        type: "array",
-                        minItems: 3,
-                        maxItems: 3,
-                        items: {
-                            type: "object",
-                            additionalProperties: false,
-                            properties: {
-                                id: {
-                                    type: "string",
-                                    pattern: "^[a-z][a-z0-9_]*$"
-                                },
-                                label: {
-                                    type: "string"
-                                },
-                                explanation: {
-                                    type: "string"
-                                },
-                                status: {
-                                    type: "string",
-                                    enum: [...CHECK_STATUSES]
-                                },
-                                status_label: {
-                                    type: "string"
-                                },
-                                severity: {
-                                    type: "string",
-                                    enum: [...SEVERITIES]
-                                },
-                                display_value: {
-                                    type: "string",
-                                    minLength: 1
-                                },
-                                evidence: {
-                                    type: "array",
-                                    minItems: 1,
-                                    maxItems: 3,
-                                    items: {
-                                        type: "object",
-                                        additionalProperties: false,
-                                        properties: {
-                                            line_start: {
-                                                type: ["integer", "null"],
-                                                minimum: 1
-                                            },
-                                            line_end: {
-                                                type: ["integer", "null"],
-                                                minimum: 1
-                                            },
-                                            description: {
-                                                type: "string"
-                                            }
-                                        },
-                                        required: [
-                                            "line_start",
-                                            "line_end",
-                                            "description"
-                                        ]
-                                    }
-                                },
-                                actions: {
-                                    type: "array",
-                                    maxItems: 2,
-                                    items: {
-                                        type: "object",
-                                        additionalProperties: false,
-                                        properties: {
-                                            priority: {
-                                                type: "string",
-                                                enum: [...ACTION_PRIORITIES]
-                                            },
-                                            line_start: {
-                                                type: ["integer", "null"],
-                                                minimum: 1
-                                            },
-                                            line_end: {
-                                                type: ["integer", "null"],
-                                                minimum: 1
-                                            },
-                                            description: {
-                                                type: "string"
-                                            }
-                                        },
-                                        required: [
-                                            "priority",
-                                            "line_start",
-                                            "line_end",
-                                            "description"
-                                        ]
-                                    }
-                                }
-                            },
-                            required: [
-                                "id",
-                                "label",
-                                "explanation",
-                                "status",
-                                "status_label",
-                                "severity",
-                                "display_value",
-                                "evidence",
-                                "actions"
-                            ]
-                        }
-                    }
-                },
-                required: [
-                    "id",
-                    "label",
-                    "explanation",
-                    "checks"
-                ]
-            }
-        }
+      analysis_type: {
+        type: "string",
+        enum: [analysisType]
+      },
+
+      summary: {
+        type: "string",
+        minLength: 1,
+        maxLength: 400
+      },
+
+      metrics: {
+        type: "object",
+        additionalProperties: false,
+        properties: metricProperties,
+        required: metricNames
+      }
     },
+
     required: [
-        "analysis_type",
-        "summary",
-        "metrics"
+      "analysis_type",
+      "summary",
+      "metrics"
     ]
+  }
 }

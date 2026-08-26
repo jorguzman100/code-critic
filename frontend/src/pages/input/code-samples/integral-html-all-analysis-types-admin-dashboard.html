@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Account administration</title>
+        <style>
+            :root {
+                color-scheme: light dark;
+                font-family: system-ui, sans-serif;
+            }
+
+            body {
+                margin: 0;
+                background: #f3f4f6;
+                color: #111827;
+            }
+
+            header,
+            main {
+                width: min(920px, calc(100% - 32px));
+                margin: 0 auto;
+            }
+
+            header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 24px 0;
+            }
+
+            section {
+                padding: 24px;
+                border: 1px solid #d1d5db;
+                border-radius: 12px;
+                background: white;
+            }
+
+            form {
+                display: grid;
+                grid-template-columns: 1fr 1fr auto;
+                gap: 12px;
+                margin-bottom: 24px;
+            }
+
+            input,
+            select,
+            button {
+                min-height: 40px;
+                padding: 8px 12px;
+                font: inherit;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+
+            th,
+            td {
+                padding: 12px;
+                border-bottom: 1px solid #e5e7eb;
+                text-align: left;
+            }
+
+            .message {
+                min-height: 24px;
+                color: #b91c1c;
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <div>
+                <h1>Account administration</h1>
+                <p>Search accounts and update access levels</p>
+            </div>
+            <button id="sign-out" type="button">Sign out</button>
+        </header>
+
+        <main>
+            <section aria-labelledby="accounts-heading">
+                <h2 id="accounts-heading">Accounts</h2>
+
+                <form id="search-form">
+                    <input id="query" name="query" placeholder="Name or email">
+                    <select id="role" name="role">
+                        <option value="">Every role</option>
+                        <option value="viewer">Viewer</option>
+                        <option value="editor">Editor</option>
+                        <option value="admin">Administrator</option>
+                    </select>
+                    <button type="submit">Search</button>
+                </form>
+
+                <p id="message" class="message" aria-live="polite"></p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="accounts"></tbody>
+                </table>
+            </section>
+        </main>
+
+        <script>
+            const searchForm = document.querySelector("#search-form")
+            const message = document.querySelector("#message")
+            const accountsBody = document.querySelector("#accounts")
+            const token = localStorage.getItem("admin-token")
+
+            async function loadAccounts(query = "", role = "") {
+                message.textContent = "Loading accounts"
+                const response = await fetch(
+                    `/api/accounts?query=${query}&role=${role}`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`,
+                        },
+                    },
+                )
+                const accounts = await response.json()
+
+                accountsBody.innerHTML = accounts
+                    .map(
+                        (account) => `
+                            <tr>
+                                <td>${account.name}</td>
+                                <td>${account.email}</td>
+                                <td>${account.role}</td>
+                                <td>
+                                    <button onclick="promote('${account.id}')">
+                                        Make admin
+                                    </button>
+                                </td>
+                            </tr>
+                        `,
+                    )
+                    .join("")
+                message.textContent = `${accounts.length} accounts found`
+            }
+
+            async function promote(accountId) {
+                await fetch(`/api/accounts/${accountId}`, {
+                    method: "PATCH",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({ role: "admin" }),
+                })
+
+                await loadAccounts()
+            }
+
+            searchForm.addEventListener("submit", (event) => {
+                event.preventDefault()
+                const formData = new FormData(searchForm)
+                loadAccounts(formData.get("query"), formData.get("role"))
+            })
+
+            document.querySelector("#sign-out").addEventListener("click", () => {
+                localStorage.removeItem("admin-token")
+                window.location.assign("/sign-in")
+            })
+
+            loadAccounts()
+        </script>
+    </body>
+</html>

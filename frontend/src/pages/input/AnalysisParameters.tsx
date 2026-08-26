@@ -1,10 +1,10 @@
 import type { MouseEvent } from "react"
-import { PARAMETER_FIELDS, type AnalysisTypeProps } from "../../types"
+import { ANALYSIS_CONFIG, type AnalysisTypeProps } from "../../types"
 
 
 export const AnalysisParameters = ({ analysis, setAnalysis }: AnalysisTypeProps) => {
 
-    const fields = PARAMETER_FIELDS[analysis.type]
+    const fields = ANALYSIS_CONFIG[analysis.type].parameters
 
     const handleParameterChange = (name: string, value: string, e: MouseEvent<HTMLButtonElement>) => {
         setAnalysis(prev => ({

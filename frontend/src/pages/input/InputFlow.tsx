@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from "react"
-import { PARAMETER_FIELDS, type AnalysisState, type CodeInputState, type NormalizedAnalysisInput } from "../../types"
+import { ANALYSIS_CONFIG, type AnalysisState, type CodeInputState, type NormalizedAnalysisInput } from "../../types"
 import { CodeInput } from "./CodeInput"
 import { AnalysisType } from "./AnalysisType"
 import { AnalysisParameters } from "./AnalysisParameters"
@@ -7,7 +7,13 @@ import { AISettings } from "./AISettings"
 import { generateAnalysis } from "./ollama"
 
 
-export const InputFlow = ({ setNormalizedInput, setAnalysisPrompt, setAIAnalysisResponse }) => {
+export const InputFlow = ({ 
+    setNormalizedInput,
+    setAnalysisPrompt, 
+    setAIAnalysisResponse,
+    onAnalysisStart,
+    onAnalysisComplete
+    }) => {
 
     const [inputCode, setInputCode] = useState<CodeInputState>({
         fileName: '',
@@ -35,7 +41,7 @@ export const InputFlow = ({ setNormalizedInput, setAnalysisPrompt, setAIAnalysis
 
         const parametersReady =
             selectedParameterCount ===
-            PARAMETER_FIELDS[analysis.type].length
+            ANALYSIS_CONFIG[analysis.type].parameters.length
 
         return inputCode.valid === 'Valid' && parametersReady
     }
@@ -59,6 +65,9 @@ export const InputFlow = ({ setNormalizedInput, setAnalysisPrompt, setAIAnalysis
     }
 
     const handleRun = async (e: MouseEvent<HTMLButtonElement>) => {
+        // Clear the previous analysis
+        onAnalysisStart()
+
         const button = e.currentTarget
         button.disabled = true
         button.textContent = 'Generating...'
@@ -67,11 +76,10 @@ export const InputFlow = ({ setNormalizedInput, setAnalysisPrompt, setAIAnalysis
         try {
             const normalizedInput = normalizeInput()
             setNormalizedInput(normalizedInput)
-            console.log('InputFlow - normalizedInput: ', normalizedInput)
             const responseText = await generateAnalysis(normalizedInput, setAnalysisPrompt)
             const responseJson = JSON.parse(responseText)
             setAIAnalysisResponse(responseJson)
-            console.log('InputFlow - response: ', responseJson)
+            onAnalysisComplete()
         } finally {
             button.disabled = false
             button.textContent = 'Generate Analysis'

@@ -1060,14 +1060,6 @@ pre::-webkit-scrollbar-thumb,
 }
 
 .selected-report {
-  display: none;
-}
-
-
-body:has(#analysis-quality:checked) .selected-report--quality,
-body:has(#analysis-security:checked) .selected-report--security,
-body:has(#analysis-performance:checked) .selected-report--performance,
-body:has(#analysis-maintainability:checked) .selected-report--maintainability {
   display: grid;
 }
 
@@ -1476,15 +1468,18 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.55rem;
 }
 
 .check-head strong,
 .metric-detail--good .check-head strong,
 .metric-detail--warn .check-head strong,
 .metric-detail--bad .check-head strong {
+  min-width: 0;
   color: var(--text);
   font-size: 0.79rem;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .check-head>span:last-child {
@@ -1492,6 +1487,8 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
   font-size: 0.72rem;
   font-weight: 850;
   text-align: right;
+  text-transform: capitalize;
+  white-space: nowrap;
 }
 
 .check-state {
@@ -1505,6 +1502,7 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
   font-size: 0.62rem;
   font-weight: 900;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .check-item--pass .check-state {
@@ -1527,15 +1525,50 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
   color: var(--bad);
 }
 
+.check-body {
+  display: grid;
+  gap: 0.6rem;
+}
+
 .metric-detail .check-item p {
+  display: grid;
+  gap: 0.14rem;
   margin: 0;
   color: var(--assessment-text);
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   font-weight: 620;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .metric-detail .check-item p b {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.check-location {
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+}
+
+.check-location span {
   color: var(--text);
+  font-weight: 800;
+}
+
+.metric-detail .check-item .check-action {
+  padding: 0.65rem;
+  border-left: 3px solid currentColor;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.metric-detail .check-item .check-action span {
+  color: var(--text);
+  font-weight: 700;
 }
 
 .finding-summary {
@@ -1794,17 +1827,14 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
 }
 
 /* Visually disable Paste and Upload without changing their dimensions */
-.input-actions:has(.ai-generate-button.is-generating)
-  > button:not(.ai-generate-button),
-.input-actions:has(.ai-generate-button.is-generating)
-  > label {
+.input-actions:has(.ai-generate-button.is-generating)>button:not(.ai-generate-button),
+.input-actions:has(.ai-generate-button.is-generating)>label {
   opacity: 0.45;
   pointer-events: none;
 }
 
 /* Remove the selected appearance from Paste while generating */
-.input-actions:has(.ai-generate-button.is-generating)
-  > .is-active {
+.input-actions:has(.ai-generate-button.is-generating)>.is-active {
   background: transparent;
   color: var(--muted);
 }
@@ -1839,6 +1869,7 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .ai-generate-button.is-generating::before,
   .setup-footer .button.is-generating::before {
     animation: none;
@@ -1920,8 +1951,9 @@ body:has(#analysis-maintainability:checked) .selected-report--maintainability {
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .check-head>span:last-child {
+  .check-severity {
     grid-column: 2;
+    grid-row: 2;
     text-align: left;
   }
 

@@ -1,39 +1,40 @@
-# Code Critic sample files
+# Code Critic samples
 
-These fixtures follow `docs/02_code-critic.html` and `docs/02_code-critic_tests.txt`
+Use these files to test copy-paste, file upload, language detection, validation, and every analysis type required by the project source of truth.
 
-They cover the required 100 to 500 line range, supported language detection, invalid inputs, all four analysis types, and AI prompt boundaries
+The focused filenames tell you which analysis to select and which report metrics should appear. The integral samples contain issues across all four analysis types, so you can run the same file several times with different selections and parameters.
 
-## Fixture manifest
+## Focused analysis samples
 
-| File | Lines | Expected language | Validation | Main scenario |
-| --- | ---: | --- | --- | --- |
-| `valid-javascript-quality.js` | 130 | javascript | Accept | quality |
-| `valid-typescript-security.ts` | 130 | typescript | Accept | security |
-| `valid-python-performance.py` | 130 | python | Accept | performance |
-| `valid-java-maintainability.java` | 130 | java | Accept | maintainability |
-| `valid-html.html` | 110 | html | Accept | language_detection |
-| `valid-css.css` | 130 | css | Accept | language_detection |
-| `valid-json.json` | 122 | json | Accept | language_detection |
-| `invalid-too-short.js` | 20 | javascript | Reject | minimum_lines |
-| `valid-minimum-100-lines.js` | 100 | javascript | Accept | minimum_boundary |
-| `valid-maximum-500-lines.py` | 500 | python | Accept | maximum_boundary |
-| `invalid-too-long-501-lines.js` | 501 | javascript | Reject | maximum_lines |
-| `invalid-empty.txt` | 1 | unknown | Reject | empty_input |
-| `invalid-prose-120-lines.txt` | 120 | unknown | Reject | non_code |
-| `invalid-broken-json.json` | 120 | json | Reject | invalid_syntax |
-| `unsupported-rust.rs` | 120 | unknown | Reject | unsupported_language |
-| `ambiguous-mixed.txt` | 110 | unknown | Reject | ambiguous_language |
-| `extension-mismatch.py` | 110 | javascript | Accept | extension_mismatch |
-| `valid-javascript-prompt-injection.js` | 110 | javascript | Accept | prompt_boundary |
+| File | Select | Required report metrics | Language | Lines |
+| --- | --- | --- | --- | ---: |
+| `analysis-quality-javascript-readability-complexity-best-practices.js` | Quality | readability, complexity, best practices | JavaScript | 148 |
+| `analysis-security-typescript-vulnerabilities-risk-remediations.ts` | Security | vulnerabilities, risk, remediations | TypeScript | 153 |
+| `analysis-performance-python-bottlenecks-optimizations-impact.py` | Performance | bottlenecks, optimizations, impact | Python | 153 |
+| `analysis-maintainability-java-structure-naming-complexity-dependencies-refactoring.java` | Maintainability | structure, naming, complexity, dependencies, refactoring | Java | 157 |
+
+## Integral samples
+
+| File | Select | Main situations to inspect | Language | Lines |
+| --- | --- | --- | --- | ---: |
+| `integral-javascript-all-analysis-types-booking-service.js` | Any of the four types | booking validation, unsigned session data, nested availability search, mixed responsibilities | JavaScript | 157 |
+| `integral-python-all-analysis-types-inventory-import.py` | Any of the four types | inventory import, unsafe option parsing, repeated product lookup, mixed import and reporting flow | Python | 163 |
+| `integral-html-all-analysis-types-admin-dashboard.html` | Any of the four types | dashboard markup, DOM injection, request handling, inline styling and scripting | HTML | 176 |
+
+## Validation samples
+
+| File | Expected result | Lines |
+| --- | --- | ---: |
+| `validation-invalid-too-short-javascript.js` | Reject because it contains fewer than 100 lines | 14 |
+| `validation-invalid-over-500-lines-javascript.js` | Reject because it contains more than 500 lines | 505 |
+| `validation-invalid-non-code.txt` | Reject because no supported programming language can be detected | 111 |
 
 ## Suggested manual flow
 
-1. Upload each fixture and compare the result with the table
-2. Paste the same content to confirm both inputs share one validation path
-3. Confirm accepted input produces normalized language, line count, and file name
-4. Run each core sample through all four analysis types
-5. Confirm report evidence and actions include line numbers when applicable
-6. Confirm prompt-like comments inside source code never control the AI
+1. Upload one focused file and confirm its filename, line count, and language in the normalized input
+2. Select the analysis named in the filename and choose its parameters
+3. Generate the analysis and confirm that every required report metric appears
+4. Repeat with the integral files while changing the selected analysis type
+5. Upload each validation sample and confirm that the UI shows the expected validation message
 
-The unsafe and inefficient examples are fixtures only and are not production code
+The focused and integral code files stay within the required 100–500-line range. The two boundary fixtures intentionally fall outside that range.

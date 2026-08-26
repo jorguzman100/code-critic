@@ -1,44 +1,43 @@
-import type { OverallProps } from "../../types"
-
-export const Overall = ({ type, passed, applicable, percentage }: OverallProps) => {
-    const overallResult = 'good' // 'good' | 'warn' | 'bad'
-    const analysisType = type[0].toUpperCase() + type.slice(1)
-    const complete = 'Complete' // or 'Error'
-    const parameter1 = 'Static review'
-    const parameter2 = 'Standard strictness'
-    const parameter3 = 'High confidence'
-    const reference1 = {
-        name: 'Primary · Google code review',
-        url: 'https://google.github.io/eng-practices/review/reviewer/looking-for.html'
-    }
-    const reference2 = {
-        name: 'Alt · ISO/IEC 5055',
-        url: 'https://www.iso.org/standard/80623.html'
-    }
-    const reference3 = {
-        name: 'Alt · ISO/IEC 25010',
-        url: 'https://www.iso.org/standard/78176.html'
-    }
+export const Overall = ({ normalizedInput, aiAnalysisResponse, config, score }) => {
 
     return (
-        <article className={`overall-card overall-card--${overallResult}`}>
-            <span className="overall-score"><strong>{percentage}</strong><small>{passed} / {applicable}</small></span>
+        <article className={`overall-card overall-card--${score.tone}`}>
+            <span className="overall-score">
+                <strong>{score.percentage}</strong>
+                <small>{score.passed} / {score.applicable}</small>
+            </span>
             <div className="overall-copy">
                 <div className="report-title-row">
                     <div>
-                        <strong>{analysisType} check score</strong>
+                        <strong>{config.report_title}</strong>
+                        <p>{aiAnalysisResponse.summary}</p>
                     </div>
-                    <span className="status-pill status-pill--good">{complete}</span>
                 </div>
                 <div className="report-meta">
-                    <span>{parameter1}</span>
-                    <span>{parameter2}</span>
-                    <span>{parameter3}</span>
+                    {config.parameters.map(field => {
+                        const selectedValue = normalizedInput.parameters[field.name]
+                        if (!selectedValue) return null
+
+                        return (
+                            <span key={field.name}>
+                                {field.label}: {selectedValue}
+                            </span>
+                        )
+                    })}
                 </div>
                 <div className="report-references">
-                    <a className="reference-primary" href={reference1.url}>{reference1.name}</a>
-                    <a href={reference2.url}>{reference2.name}</a>
-                    <a href={reference3.url}>{reference3.name}</a>
+                    {config.sources.map((source, index) => (
+                        <a
+                            key={source.url}
+                            className={index === 0 ? "reference-primary" : undefined}
+                            href={source.url}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            {source.label}
+                        </a>
+
+                    ))}
                 </div>
             </div>
         </article>

@@ -5,12 +5,18 @@ import { DevDashboard } from "./DevDashboard"
 export const DevFlow = ({ normalizedInput, analysisPrompt, aiAnalysisResponse }) => {
     return (
         <>
-            <DevCards normalizedInput={normalizedInput} analysisPrompt={analysisPrompt} />
-            <AIResponseCard aiAnalysisResponse={aiAnalysisResponse} />
-            <DevDashboard />
-            <div className="developer-footer">
-                <button className="button button--primary" type="button">Re-run analysis</button>
-            </div>
+            {(normalizedInput || analysisPrompt) && (
+                <DevCards normalizedInput={normalizedInput} analysisPrompt={analysisPrompt} />
+            )}
+            {aiAnalysisResponse && (
+                <>
+                    <AIResponseCard aiAnalysisResponse={aiAnalysisResponse} />
+                    <DevDashboard />
+                    <div className="developer-footer">
+                        <button className="button button--primary" type="button">Re-run analysis</button>
+                    </div>
+                </>
+            )}
         </>
     )
 }

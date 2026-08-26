@@ -1,11 +1,11 @@
 import { MetricCard } from "./MetricCard"
 
-export const Metrics = () => {
+export const Metrics = ({ metrics }) => {
     return (
         <div className="metric-detail-grid">
-            <MetricCard />
-            <MetricCard />
-            <MetricCard />
+            {metrics.map(metric => (
+                <MetricCard key={metric.name} metric={metric} />
+            ))}
         </div>
     )
 }

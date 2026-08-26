@@ -11,7 +11,7 @@ import {
     createInputCodePrompt
 } from "./ollamaPrompts"
 
-import { ANALYSIS_RESPONSE_SCHEMA } from "./analysisResponseSchema"
+import { createAnalysisResponseSchema } from "./analysisResponseSchema"
 
 
 // Keep provider-specific configuration in the provider service
@@ -39,12 +39,18 @@ const createOllamaOptions = ({
     }
 }
 
+const cleanGeneratedCode = (code) => {
+  return code
+    .replace(/^`{3,}[^\n]*\r?\n/, "")
+    .replace(/\r?\n`{3,}\s*$/, "")
+    .trim()
+}
+
 
 // Return only the generated content and hide provider errors from the UI
 const sendOllamaRequest = async (
     request: CompleteChatRequest
 ): Promise<string> => {
-    console.log('sendOllamaRequest() - request: ', request)
     try {
         const response = await ollama.chat(request)
         const content = response.message.content.trim()
@@ -67,7 +73,7 @@ const sendOllamaRequest = async (
 export const generateInputCode = async (
     settings: AISettingsState
 ): Promise<string> => {
-    return sendOllamaRequest(
+    const inputCode = await sendOllamaRequest(
         {
             model: MODEL,
             messages: [
@@ -81,6 +87,7 @@ export const generateInputCode = async (
             options: createOllamaOptions(settings)
         }
     )
+    return cleanGeneratedCode(inputCode)
 }
 
 
@@ -122,7 +129,7 @@ ${createAnalysisPrompt({
             ],
             stream: false,
             keep_alive: KEEP_ALIVE,
-            format: ANALYSIS_RESPONSE_SCHEMA,
+            format: createAnalysisResponseSchema(input.analysis_type),
             options: createOllamaOptions(settings)
         }
     )

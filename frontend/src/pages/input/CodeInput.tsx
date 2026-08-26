@@ -1,11 +1,10 @@
 import { validateCodeInput } from "./languageDetect"
 import type { CodeInputEvent, CodeInputProps } from "../../types"
 import { generateInputCode } from "./ollama"
-import { getLanguageLabel } from "./languages"
+import { CODE_INPUT_LIMITS, getLanguageLabel } from "./languages"
 
 
 export const CodeInput = ({ inputCode, setInputCode, aiSettings }: CodeInputProps) => {
-    console.log('Code Input - aiSettings: ', aiSettings)
     const hasCode = inputCode.code.split('\n').length > 1
 
     const handleChange = async (e: CodeInputEvent) => {
@@ -30,10 +29,7 @@ export const CodeInput = ({ inputCode, setInputCode, aiSettings }: CodeInputProp
             button.setAttribute('aria-busy', 'true')
 
             try {
-                const rawCode = await generateInputCode(aiSettings)
-                code = rawCode.replace(/^`{3,}[^\n]*\r?\n/, "")
-                    .replace(/\r?\n`{3,}\s*$/, "")
-                    .trim()
+                code = await generateInputCode(aiSettings)
                 fileName = 'Generated with AI'
             } finally {
                 button.disabled = false
@@ -62,7 +58,7 @@ export const CodeInput = ({ inputCode, setInputCode, aiSettings }: CodeInputProp
             <div className="section-title">
                 <div>
                     <h2 id="input-title">Code input</h2>
-                    <p>100-500 lines</p>
+                    <p>{CODE_INPUT_LIMITS.minimum}-{CODE_INPUT_LIMITS.maximum} lines</p>
                 </div>
 
                 <div className="input-actions" aria-label="Input method">

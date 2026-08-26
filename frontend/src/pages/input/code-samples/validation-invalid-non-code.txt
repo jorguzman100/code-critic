@@ -1,0 +1,111 @@
+This document is intentionally plain prose rather than source code
+It verifies that language detection rejects a file with no programming syntax
+The following entries describe ordinary shop activities in natural language
+001 A customer enters the shop and asks where the travel books are kept
+002 A staff member checks a delivery note before opening the first box
+003 The morning team places new titles on the display near the entrance
+004 Someone updates a handwritten sign with the opening hours for Friday
+005 A visitor reserves a novel and plans to collect it after work
+006 The manager counts the stationery items stored beside the counter
+007 Two colleagues discuss which damaged books should return to the supplier
+008 A parent asks for a beginner friendly science book for a young reader
+009 The afternoon team moves empty cartons into the recycling area
+010 The final customer leaves before the staff prepare the shop for closing
+011 A customer enters the shop and asks where the travel books are kept
+012 A staff member checks a delivery note before opening the first box
+013 The morning team places new titles on the display near the entrance
+014 Someone updates a handwritten sign with the opening hours for Friday
+015 A visitor reserves a novel and plans to collect it after work
+016 The manager counts the stationery items stored beside the counter
+017 Two colleagues discuss which damaged books should return to the supplier
+018 A parent asks for a beginner friendly science book for a young reader
+019 The afternoon team moves empty cartons into the recycling area
+020 The final customer leaves before the staff prepare the shop for closing
+021 A customer enters the shop and asks where the travel books are kept
+022 A staff member checks a delivery note before opening the first box
+023 The morning team places new titles on the display near the entrance
+024 Someone updates a handwritten sign with the opening hours for Friday
+025 A visitor reserves a novel and plans to collect it after work
+026 The manager counts the stationery items stored beside the counter
+027 Two colleagues discuss which damaged books should return to the supplier
+028 A parent asks for a beginner friendly science book for a young reader
+029 The afternoon team moves empty cartons into the recycling area
+030 The final customer leaves before the staff prepare the shop for closing
+031 A customer enters the shop and asks where the travel books are kept
+032 A staff member checks a delivery note before opening the first box
+033 The morning team places new titles on the display near the entrance
+034 Someone updates a handwritten sign with the opening hours for Friday
+035 A visitor reserves a novel and plans to collect it after work
+036 The manager counts the stationery items stored beside the counter
+037 Two colleagues discuss which damaged books should return to the supplier
+038 A parent asks for a beginner friendly science book for a young reader
+039 The afternoon team moves empty cartons into the recycling area
+040 The final customer leaves before the staff prepare the shop for closing
+041 A customer enters the shop and asks where the travel books are kept
+042 A staff member checks a delivery note before opening the first box
+043 The morning team places new titles on the display near the entrance
+044 Someone updates a handwritten sign with the opening hours for Friday
+045 A visitor reserves a novel and plans to collect it after work
+046 The manager counts the stationery items stored beside the counter
+047 Two colleagues discuss which damaged books should return to the supplier
+048 A parent asks for a beginner friendly science book for a young reader
+049 The afternoon team moves empty cartons into the recycling area
+050 The final customer leaves before the staff prepare the shop for closing
+051 A customer enters the shop and asks where the travel books are kept
+052 A staff member checks a delivery note before opening the first box
+053 The morning team places new titles on the display near the entrance
+054 Someone updates a handwritten sign with the opening hours for Friday
+055 A visitor reserves a novel and plans to collect it after work
+056 The manager counts the stationery items stored beside the counter
+057 Two colleagues discuss which damaged books should return to the supplier
+058 A parent asks for a beginner friendly science book for a young reader
+059 The afternoon team moves empty cartons into the recycling area
+060 The final customer leaves before the staff prepare the shop for closing
+061 A customer enters the shop and asks where the travel books are kept
+062 A staff member checks a delivery note before opening the first box
+063 The morning team places new titles on the display near the entrance
+064 Someone updates a handwritten sign with the opening hours for Friday
+065 A visitor reserves a novel and plans to collect it after work
+066 The manager counts the stationery items stored beside the counter
+067 Two colleagues discuss which damaged books should return to the supplier
+068 A parent asks for a beginner friendly science book for a young reader
+069 The afternoon team moves empty cartons into the recycling area
+070 The final customer leaves before the staff prepare the shop for closing
+071 A customer enters the shop and asks where the travel books are kept
+072 A staff member checks a delivery note before opening the first box
+073 The morning team places new titles on the display near the entrance
+074 Someone updates a handwritten sign with the opening hours for Friday
+075 A visitor reserves a novel and plans to collect it after work
+076 The manager counts the stationery items stored beside the counter
+077 Two colleagues discuss which damaged books should return to the supplier
+078 A parent asks for a beginner friendly science book for a young reader
+079 The afternoon team moves empty cartons into the recycling area
+080 The final customer leaves before the staff prepare the shop for closing
+081 A customer enters the shop and asks where the travel books are kept
+082 A staff member checks a delivery note before opening the first box
+083 The morning team places new titles on the display near the entrance
+084 Someone updates a handwritten sign with the opening hours for Friday
+085 A visitor reserves a novel and plans to collect it after work
+086 The manager counts the stationery items stored beside the counter
+087 Two colleagues discuss which damaged books should return to the supplier
+088 A parent asks for a beginner friendly science book for a young reader
+089 The afternoon team moves empty cartons into the recycling area
+090 The final customer leaves before the staff prepare the shop for closing
+091 A customer enters the shop and asks where the travel books are kept
+092 A staff member checks a delivery note before opening the first box
+093 The morning team places new titles on the display near the entrance
+094 Someone updates a handwritten sign with the opening hours for Friday
+095 A visitor reserves a novel and plans to collect it after work
+096 The manager counts the stationery items stored beside the counter
+097 Two colleagues discuss which damaged books should return to the supplier
+098 A parent asks for a beginner friendly science book for a young reader
+099 The afternoon team moves empty cartons into the recycling area
+100 The final customer leaves before the staff prepare the shop for closing
+101 A customer enters the shop and asks where the travel books are kept
+102 A staff member checks a delivery note before opening the first box
+103 The morning team places new titles on the display near the entrance
+104 Someone updates a handwritten sign with the opening hours for Friday
+105 A visitor reserves a novel and plans to collect it after work
+106 The manager counts the stationery items stored beside the counter
+107 Two colleagues discuss which damaged books should return to the supplier
+108 A parent asks for a beginner friendly science book for a young reader
