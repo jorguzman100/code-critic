@@ -15,7 +15,8 @@ import { createAnalysisResponseSchema } from "./analysisResponseSchema"
 
 
 // Keep provider-specific configuration in the provider service
-export const MODEL = "qwen2.5-coder:7b"
+// "qwen2.5-coder:7b" // "deepseek-coder:6.7b-instruct"
+export const MODEL = "qwen2.5-coder:7b" 
 
 const CONTEXT_WINDOW = 32768
 const KEEP_ALIVE = "30m"

@@ -1261,11 +1261,22 @@ pre::-webkit-scrollbar-thumb,
   min-width: 0;
 }
 
+.report-group {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+}
+
+.report-group-label {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 850;
+}
+
 .report-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-  margin-top: 0.65rem;
 }
 
 .report-meta span {
@@ -1282,7 +1293,6 @@ pre::-webkit-scrollbar-thumb,
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-  margin-top: 0.65rem;
 }
 
 .report-references a {

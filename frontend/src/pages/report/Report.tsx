@@ -1,4 +1,6 @@
+import { useRef } from "react"
 import { ANALYSIS_CONFIG } from "../../types"
+import { exportReport } from "./exportReport"
 import { Metrics } from "./Metrics"
 import { Overall } from "./Overall"
 
@@ -43,6 +45,9 @@ const calculateScore = (checks) => {
 
 
 export const Report = ({ normalizedInput, aiAnalysisResponse }) => {
+    // A ref of the Report se we can use it by the HTML export
+    const reportRef = useRef(null)
+
     if (!normalizedInput || !aiAnalysisResponse) return null
 
     const config = ANALYSIS_CONFIG[aiAnalysisResponse.analysis_type]
@@ -60,8 +65,26 @@ export const Report = ({ normalizedInput, aiAnalysisResponse }) => {
     const allChecks = metrics.flatMap(metric => metric.checks)
     const overallScore = calculateScore(allChecks)
 
+    // The exports
+    const parameters = []
+    config.parameters.forEach(field => {
+        const value = normalizedInput.parameters[field.name]
+
+        if (value) parameters.push({ label: field.label, value })
+    })
+
+    const reportData = {
+        analysisType: aiAnalysisResponse.analysis_type,
+        title: config.report_title,
+        summary: aiAnalysisResponse.summary,
+        score: overallScore,
+        parameters,
+        references: config.sources,
+        metrics
+    }
+
     return (
-        <section className="selected-report report-shell">
+        <section ref={reportRef} className="selected-report report-shell">
             <Overall
                 normalizedInput={normalizedInput}
                 aiAnalysisResponse={aiAnalysisResponse}
@@ -70,13 +93,34 @@ export const Report = ({ normalizedInput, aiAnalysisResponse }) => {
             />
 
             <Metrics metrics={metrics} />
-            
+
             <div className="report-footer">
                 <strong>Export selected report</strong>
                 <div className="export-actions" aria-label="Export formats">
-                    <button className="button" type="button">Text</button>
-                    <button className="button" type="button">Markdown</button>
-                    <button className="button" type="button">HTML</button>
+                    <button
+                        className="button"
+                        type="button"
+                        title="Download as a plain text file"
+                        onClick={() => exportReport('text', reportData)}
+                    >
+                        Text
+                    </button>
+                    <button
+                        className="button"
+                        type="button"
+                        title="Download as a Markdown file"
+                        onClick={() => exportReport('markdown', reportData)}
+                    >
+                        Markdown
+                    </button>
+                    <button
+                        className="button"
+                        type="button"
+                        title="Download as an interactive HTML file"
+                        onClick={() => exportReport('html', reportData, reportRef.current)}
+                    >
+                        HTML
+                    </button>
                 </div>
             </div>
         </section>

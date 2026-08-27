@@ -111,18 +111,21 @@ export const createInputCodePrompt = (): string => {
     ]
 
   return `
+You are a world class coding generator assistant, you are know for following instructions greatly and ensure your answers comply.
+
 Generate one realistic, self-contained ${language} source-code file.
 
 Requirements:
 - Return raw source code only
 - Do not use Markdown or code fences
-- Stay between ${CODE_INPUT_LIMITS.minimum} and ${CODE_INPUT_LIMITS.maximum} physical lines
-- Aim for about ${CODE_INPUT_LIMITS.minimum + 40} complete lines
 - Use real application logic, not line-count padding
 - Include validation, data processing, calculations, error handling, and an entry point
 - Use the standard library and no external packages
 - Include natural strengths and problems that code analysis can identify
 - Do not use repeated comments, placeholder functions, or meaningless assignments
+- Stay between ${CODE_INPUT_LIMITS.minimum + 100} and ${CODE_INPUT_LIMITS.maximum} physical lines
+- Silently count the number of lines you generated, if they are under the ${CODE_INPUT_LIMITS.minimum + 100} continue adding more code lines that make sense. 
+- Do not finish until you have reached at minimum ${CODE_INPUT_LIMITS.minimum + 100} lines of code.
 
 Return only the completed source-code file.
 `.trim()

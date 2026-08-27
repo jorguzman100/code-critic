@@ -1,0 +1,299 @@
+import appStyles from "../../App.css?raw"
+
+// Turn internal status names into labels
+const formatStatus = (status) => {
+    return status
+        .replaceAll("_", " ")
+        .replace(/\b\w/g, letter => letter.toUpperCase())
+}
+
+// Show the exact line or smallest relevant line range
+const getLineLabel = (check) => {
+    if (check.line_start === null) {
+        return ""
+    }
+
+    if (
+        check.line_end === null ||
+        check.line_start === check.line_end
+    ) {
+        return `Line ${check.line_start}`
+    }
+
+    return `Lines ${check.line_start}-${check.line_end}`
+}
+
+// Join line location + function or code-section name
+const getLocation = (check) => {
+    return [
+        getLineLabel(check),
+        check.code_section
+    ]
+        .filter(Boolean)
+        .join(" · ")
+}
+
+// Ensure dynamic report content for HTML
+const escapeHtml = (value) => {
+    const characters = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    }
+
+    return String(value ?? "").replace(
+        /[&<>"']/g,
+        character => characters[character]
+    )
+}
+
+// Download generated content with the browser's built-in file APIs
+const downloadFile = (
+    content,
+    mimeType,
+    extension,
+    analysisType
+) => {
+    // Creates a temporary file-like object in memory
+    // Useful for frontend (we are not useing node, so we cannot use fs)
+    const blob = new Blob([content], {
+        type: `${mimeType};charset=utf-8`
+    })
+
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+
+    link.href = url
+    link.download =
+        `code-critic-${analysisType}-report.${extension}`
+
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+
+    // Release the temporary browser URL after the download starts
+    setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
+
+const createTextReport = (report) => {
+    const lines = [
+        "CODE CRITIC REPORT",
+        "",
+        report.title,
+        `Score: ${report.score.passed} / ${report.score.applicable} (${report.score.percentage}%)`,
+        "",
+        "SUMMARY",
+        report.summary,
+        "",
+        "PARAMETERS"
+    ]
+
+    report.parameters.forEach(parameter => {
+        lines.push(`- ${parameter.label}: ${parameter.value}`)
+    })
+
+    lines.push("", "USEFUL REFERENCES")
+
+    report.references.forEach(reference => {
+        lines.push(`- ${reference.label}: ${reference.url}`)
+    })
+
+    lines.push("", "METRICS")
+
+    report.metrics.forEach(metric => {
+        lines.push(
+            "",
+            metric.label.toUpperCase(),
+            `Score: ${metric.score.passed} / ${metric.score.applicable} (${metric.score.percentage}%)`
+        )
+
+        metric.checks.forEach((check, index) => {
+            lines.push(
+                "",
+                `${index + 1}. ${check.title}`,
+                `Status: ${formatStatus(check.status)}`
+            )
+
+            if (check.severity !== "none") {
+                lines.push(`Severity: ${formatStatus(check.severity)}`)
+            }
+
+            lines.push(
+                `Where: ${getLocation(check)}`,
+                `What this means: ${check.explanation}`
+            )
+
+            if (check.action) {
+                lines.push(`Recommended action: ${check.action}`)
+            }
+        })
+    })
+
+    return lines.join("\n")
+}
+
+
+const createMarkdownReport = (report) => {
+    const lines = [
+        "# Code Critic Report",
+        "",
+        `## ${report.title}`,
+        "",
+        `**Score:** ${report.score.passed} / ${report.score.applicable} (${report.score.percentage}%)`,
+        "",
+        "## Summary",
+        "",
+        report.summary,
+        "",
+        "## Parameters",
+        ""
+    ]
+
+    report.parameters.forEach(parameter => {
+        lines.push(`- **${parameter.label}:** ${parameter.value}`)
+    })
+
+    lines.push("", "## Useful references", "")
+
+    report.references.forEach(reference => {
+        lines.push(`- [${reference.label}](${reference.url})`)
+    })
+
+    lines.push("", "## Metrics")
+
+    report.metrics.forEach(metric => {
+        lines.push(
+            "",
+            `### ${metric.label}`,
+            "",
+            `**Score:** ${metric.score.passed} / ${metric.score.applicable} (${metric.score.percentage}%)`
+        )
+
+        metric.checks.forEach(check => {
+            lines.push(
+                "",
+                `#### ${check.title}`,
+                "",
+                `- **Status:** ${formatStatus(check.status)}`
+            )
+
+            if (check.severity !== "none") {
+                lines.push(
+                    `- **Severity:** ${formatStatus(check.severity)}`
+                )
+            }
+
+            lines.push(
+                `- **Where:** ${getLocation(check)}`,
+                "",
+                "**What this means**",
+                "",
+                check.explanation
+            )
+
+            if (check.action) {
+                lines.push(
+                    "",
+                    `> **Recommended action:** ${check.action}`
+                )
+            }
+        })
+    })
+
+    return lines.join("\n")
+}
+
+// Reusing the HTML already rendered by the React components
+const createHtmlReport = (reportElement, reportTitle) => {
+    const flowElement =
+        reportElement.closest(".flow-section") ?? reportElement
+
+    const clonedReport = flowElement.cloneNode(true)
+
+    // Keep the Report flow expanded when the file opens
+    if (clonedReport.tagName === "DETAILS") {
+        clonedReport.setAttribute("open", "")
+    }
+
+    // We do not need the export buttons
+    clonedReport.querySelector(".report-footer")?.remove()
+
+    // Preserve whichever application theme the user currently has selected
+    const darkThemeSelected =
+        document.querySelector(".theme-input")?.checked
+
+    const themeControl = darkThemeSelected
+        ? `
+            <input
+                class="theme-input"
+                type="checkbox"
+                checked
+                aria-hidden="true"
+            >
+        `
+        : ""
+
+    return `<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>${escapeHtml(reportTitle)} - Code Critic</title>
+
+    <style>
+        ${appStyles}
+    </style>
+</head>
+
+<body>
+    ${themeControl}
+
+    <main class="app">
+        ${clonedReport.outerHTML}
+    </main>
+</body>
+</html>`
+}
+
+// Select the requested formatter and start the browser download
+export const exportReport = (format, report, reportElement = null) => {
+    if (format === "text") {
+        downloadFile(
+            createTextReport(report),
+            "text/plain",
+            "txt",
+            report.analysisType
+        )
+        return
+    }
+
+    if (format === "markdown") {
+        downloadFile(
+            createMarkdownReport(report),
+            "text/markdown",
+            "md",
+            report.analysisType
+        )
+        return
+    }
+
+    if (format === "html") {
+        downloadFile(
+            createHtmlReport(reportElement, report.title),
+            "text/html",
+            "html",
+            report.analysisType
+        )
+        return
+    }
+
+    throw new Error(`Unsupported report format: ${format}`)
+}

@@ -13,31 +13,41 @@ export const Overall = ({ normalizedInput, aiAnalysisResponse, config, score }) 
                         <p>{aiAnalysisResponse.summary}</p>
                     </div>
                 </div>
-                <div className="report-meta">
-                    {config.parameters.map(field => {
-                        const selectedValue = normalizedInput.parameters[field.name]
-                        if (!selectedValue) return null
+                <div className="report-group">
+                    <small className="report-group-label">
+                        Parameters
+                    </small>
+                    <div className="report-meta">
+                        {config.parameters.map(field => {
+                            const selectedValue = normalizedInput.parameters[field.name]
+                            if (!selectedValue) return null
 
-                        return (
-                            <span key={field.name}>
-                                {field.label}: {selectedValue}
-                            </span>
-                        )
-                    })}
+                            return (
+                                <span key={field.name}>
+                                    {field.label}: {selectedValue}
+                                </span>
+                            )
+                        })}
+                    </div>
                 </div>
-                <div className="report-references">
-                    {config.sources.map((source, index) => (
-                        <a
-                            key={source.url}
-                            className={index === 0 ? "reference-primary" : undefined}
-                            href={source.url}
-                            target="_blank"
-                            rel="noreferrer"
-                        >
-                            {source.label}
-                        </a>
+                <div className="report-group">
+                    <small className="report-group-label">
+                        Useful references
+                    </small>
+                    <div className="report-references">
+                        {config.sources.map((source, index) => (
+                            <a
+                                key={source.url}
+                                className={index === 0 ? "reference-primary" : undefined}
+                                href={source.url}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                {source.label}
+                            </a>
 
-                    ))}
+                        ))}
+                    </div>
                 </div>
             </div>
         </article>
