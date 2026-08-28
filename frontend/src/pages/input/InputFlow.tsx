@@ -4,13 +4,10 @@ import { CodeInput } from "./CodeInput"
 import { AnalysisType } from "./AnalysisType"
 import { AnalysisParameters } from "./AnalysisParameters"
 import { AISettings } from "./AISettings"
-import { generateAnalysis } from "./ollama"
 
 
 export const InputFlow = ({ 
-    setNormalizedInput,
-    setAnalysisPrompt, 
-    setAIAnalysisResponse,
+    onRunAnalysis,
     onAnalysisStart,
     onAnalysisComplete
     }) => {
@@ -74,11 +71,7 @@ export const InputFlow = ({
         button.classList.add('is-generating')
         button.setAttribute('aria-busy', 'true')
         try {
-            const normalizedInput = normalizeInput()
-            setNormalizedInput(normalizedInput)
-            const responseText = await generateAnalysis(normalizedInput, setAnalysisPrompt)
-            const responseJson = JSON.parse(responseText)
-            setAIAnalysisResponse(responseJson)
+            await onRunAnalysis(normalizeInput())
             onAnalysisComplete()
         } finally {
             button.disabled = false

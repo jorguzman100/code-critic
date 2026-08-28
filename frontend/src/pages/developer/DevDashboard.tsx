@@ -1,6 +1,7 @@
 import { DevDashboardDetail } from "./DevDashboardDetail"
 
-export const DevDashboard = () => {
+export const DevDashboard = ({ cards }) => {
+    console.log('cards: ', cards)
     return (
         <article className="dev-dashboard">
             <div className="stage-head">
@@ -8,12 +9,9 @@ export const DevDashboard = () => {
             </div>
 
             <div className="dev-grid">
-                <DevDashboardDetail />
-                <DevDashboardDetail />
-                <DevDashboardDetail />
-                <DevDashboardDetail />
-                <DevDashboardDetail />
-                <DevDashboardDetail />
+                {cards.map(card => (
+                    <DevDashboardDetail key={card.title} {...card}/>
+                ))}
             </div>
         </article>
     )

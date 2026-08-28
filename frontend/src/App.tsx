@@ -5,6 +5,8 @@ import { InputFlow } from "./pages/input/InputFlow"
 import { Report } from "./pages/report/Report"
 import { DevFlow } from "./pages/developer/DevFlow"
 import { SUMMARIES } from "./types"
+import { generateAnalysis, MODEL } from "./pages/input/ollama"
+import { postProcessAnalysis } from "./pages/developer/postProcessAnalysis"
 
 function App() {
 
@@ -45,6 +47,29 @@ function App() {
     })
   }
 
+  // Coordinate generation and developer post-processing for both run buttons
+  const handleRunAnalysis = async input => {
+    setNormalizedInput(input)
+
+    const startedAt = performance.now()
+    const responseText = await generateAnalysis(input, setAnalysisPrompt)
+    const responseTimeMs = Math.round(performance.now() - startedAt)
+
+    const result = postProcessAnalysis(
+      responseText,
+      input.analysis_type,
+      {
+        provider: "Ollama",
+        model: MODEL,
+        responseTimeMs
+      }
+    )
+
+    setAIAnalysisResponse(result)
+
+    return result
+  }
+
   return (
     <div className="app">
       <Header />
@@ -55,9 +80,7 @@ function App() {
         onToggle={open => setFlowOpen('input', open)}
       >
         <InputFlow
-          setNormalizedInput={setNormalizedInput}
-          setAnalysisPrompt={setAnalysisPrompt}
-          setAIAnalysisResponse={setAIAnalysisResponse}
+          onRunAnalysis={handleRunAnalysis}
           onAnalysisStart={handleAnalysisStart}
           onAnalysisComplete={handleAnalysisComplete}
         />
@@ -70,7 +93,7 @@ function App() {
       >
         <Report
           normalizedInput={normalizedInput}
-          aiAnalysisResponse={aiAnalysisResponse}
+          aiAnalysisResponse={aiAnalysisResponse?.analysis}
         />
       </Flow>
 
@@ -83,6 +106,7 @@ function App() {
           normalizedInput={normalizedInput}
           analysisPrompt={analysisPrompt}
           aiAnalysisResponse={aiAnalysisResponse}
+          onRunAnalysis={handleRunAnalysis}
         />
       </Flow>
     </div>

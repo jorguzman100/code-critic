@@ -1,0 +1,342 @@
+import { ANALYSIS_CONFIG } from "../../types"
+
+const VALID_STATUSES = [
+    "pass",
+    "needs_work",
+    "confirmed_issue",
+    "review",
+    "unknown",
+    "not_applicable"
+]
+
+const VALID_SEVERITIES = [
+    "none",
+    "low",
+    "medium",
+    "high",
+    "critical"
+]
+
+const REQUIRED_TEXT_FIELDS = [
+    "title",
+    "status",
+    "severity",
+    "code_section",
+    "explanation"
+]
+
+const ACTION_STATUSES = [
+    "needs_work",
+    "confirmed_issue",
+    "review"
+]
+
+// Parse, validate, clean and prepare one AI response for the report
+export const postProcessAnalysis = (
+    responseText,
+    analysisType,
+    ai
+) => {
+    const config = ANALYSIS_CONFIG[analysisType]
+
+    const responseTime = `${(ai.responseTimeMs / 1000).toFixed(1)} s`
+
+    const aiCard = {
+        title: "AI",
+        value: responseTime,
+        description: `${ai.provider} · ${ai.model}`,
+        tone: "good"
+    }
+
+    let parsedAnalysis
+
+    // Invalid JSON cannot continue through the remaining processing stages
+    try {
+        parsedAnalysis = JSON.parse(responseText)
+    } catch {
+        return {
+            rawAnalysis: responseText,
+            analysis: null,
+            rerunRecommended: true,
+            dashboard: [
+                aiCard,
+                {
+                    title: "Analysis parsing",
+                    value: "Failed",
+                    description: "The AI response is not valid JSON",
+                    tone: "bad"
+                },
+                {
+                    title: "Report validation",
+                    value: "Re-run",
+                    description: "The report cannot be validated until parsing succeeds",
+                    tone: "bad"
+                },
+                {
+                    title: "Content sanitization and cleanup",
+                    value: "Skipped",
+                    description: "Cleanup requires a parsed analysis response",
+                    tone: "warn"
+                },
+                {
+                    title: "Analysis-specific formatting",
+                    value: "Skipped",
+                    description: "Metric sections could not be prepared",
+                    tone: "warn"
+                },
+                {
+                    title: "Export preparation",
+                    value: "Not ready",
+                    description: "A valid report is required before export",
+                    tone: "warn"
+                }
+            ]
+        }
+    }
+
+    const validationIssues = []
+    const parsedMetrics = parsedAnalysis?.metrics
+
+    // Validate the top-level report fields
+    if (parsedAnalysis?.analysis_type !== analysisType) {
+        validationIssues.push("Analysis type does not match the request")
+    }
+
+    if (
+        typeof parsedAnalysis?.summary !== "string" ||
+        !parsedAnalysis.summary.trim()
+    ) {
+        validationIssues.push("Summary is missing")
+    }
+
+    if (
+        !parsedMetrics ||
+        typeof parsedMetrics !== "object" ||
+        Array.isArray(parsedMetrics)
+    ) {
+        validationIssues.push("Metrics object is missing")
+    }
+
+    // Validate every metric required by the selected analysis type
+    config.metrics.forEach(metric => {
+        const checks = parsedMetrics?.[metric.name]
+
+        if (!Array.isArray(checks) || checks.length === 0) {
+            validationIssues.push(`${metric.label} is missing`)
+            return
+        }
+
+        checks.forEach((check, index) => {
+            const checkLabel = `${metric.label} check ${index + 1}`
+
+            if (!check || typeof check !== "object") {
+                validationIssues.push(`${checkLabel} is invalid`)
+                return
+            }
+
+            REQUIRED_TEXT_FIELDS.forEach(field => {
+                if (
+                    typeof check[field] !== "string" ||
+                    !check[field].trim()
+                ) {
+                    validationIssues.push(
+                        `${checkLabel} is missing ${field.replaceAll("_", " ")}`
+                    )
+                }
+            })
+
+            if (!VALID_STATUSES.includes(check.status)) {
+                validationIssues.push(`${checkLabel} has an invalid status`)
+            }
+
+            if (!VALID_SEVERITIES.includes(check.severity)) {
+                validationIssues.push(`${checkLabel} has an invalid severity`)
+            }
+
+            if (
+                check.line_start !== null &&
+                !Number.isInteger(check.line_start)
+            ) {
+                validationIssues.push(`${checkLabel} has an invalid start line`)
+            }
+
+            if (
+                check.line_end !== null &&
+                !Number.isInteger(check.line_end)
+            ) {
+                validationIssues.push(`${checkLabel} has an invalid end line`)
+            }
+
+            if (
+                Number.isInteger(check.line_start) &&
+                Number.isInteger(check.line_end) &&
+                check.line_end < check.line_start
+            ) {
+                validationIssues.push(`${checkLabel} has a reversed line range`)
+            }
+
+            if (
+                check.action !== null &&
+                (
+                    typeof check.action !== "string" ||
+                    !check.action.trim()
+                )
+            ) {
+                validationIssues.push(`${checkLabel} has an invalid action`)
+            }
+
+            if (
+                ACTION_STATUSES.includes(check.status) &&
+                (
+                    typeof check.action !== "string" ||
+                    !check.action.trim()
+                )
+            ) {
+                validationIssues.push(
+                    `${checkLabel} is missing a recommendation`
+                )
+            }
+
+            if (
+                ["pass", "not_applicable"].includes(check.status) &&
+                (
+                    check.severity !== "none" ||
+                    check.action !== null
+                )
+            ) {
+                validationIssues.push(
+                    `${checkLabel} has inconsistent pass data`
+                )
+            }
+        })
+    })
+
+    let cleanedTextCount = 0
+
+    // Remove common AI introductions and harmless whitespace artifacts
+    const cleanText = value => {
+        const original = typeof value === "string" ? value : ""
+
+        const cleaned = original
+            .replace(/^as an ai code reviewer,?\s*/i, "")
+            .replace(/^as an ai assistant,?\s*/i, "")
+            .replace(/\r\n/g, "\n")
+            .replace(/[ \t]+$/gm, "")
+            .replace(/\n{3,}/g, "\n\n")
+            .trim()
+
+        if (cleaned !== original) {
+            cleanedTextCount += 1
+        }
+
+        return cleaned
+    }
+
+    const metrics = {}
+
+    // Keep metric sections in the order defined by ANALYSIS_CONFIG
+    config.metrics.forEach(metric => {
+        const checks = Array.isArray(parsedMetrics?.[metric.name])
+            ? parsedMetrics[metric.name]
+            : []
+
+        metrics[metric.name] = checks
+            .filter(check => check && typeof check === "object")
+            .map(check => ({
+                title: cleanText(check.title),
+                status: VALID_STATUSES.includes(check.status)
+                    ? check.status
+                    : "unknown",
+                severity: VALID_SEVERITIES.includes(check.severity)
+                    ? check.severity
+                    : "none",
+                code_section: cleanText(check.code_section),
+                line_start: Number.isInteger(check.line_start)
+                    ? check.line_start
+                    : null,
+                line_end: Number.isInteger(check.line_end)
+                    ? check.line_end
+                    : null,
+                explanation: cleanText(check.explanation),
+                action: check.action === null
+                    ? null
+                    : cleanText(check.action) || null
+            }))
+    })
+
+    const analysis = {
+        analysis_type: analysisType,
+        summary: cleanText(parsedAnalysis.summary),
+        metrics
+    }
+
+    const allChecks = config.metrics.flatMap(
+        metric => metrics[metric.name]
+    )
+
+    const severityCount = allChecks.filter(
+        check => check.severity !== "none"
+    ).length
+
+    const recommendationCount = allChecks.filter(
+        check => check.action
+    ).length
+
+    const rerunRecommended = validationIssues.length > 0
+    const firstValidationIssue = validationIssues[0]
+    const remainingIssueCount = validationIssues.length - 1
+
+    return {
+        rawAnalysis: parsedAnalysis,
+        analysis,
+        rerunRecommended,
+        dashboard: [
+            aiCard,
+            {
+                title: "Analysis parsing",
+                value: `${allChecks.length} checks`,
+                description:
+                    `${config.metrics.length} metric sections, ` +
+                    `${severityCount} severity ratings and ` +
+                    `${recommendationCount} recommendations parsed`,
+                tone: "good"
+            },
+            {
+                title: "Report validation",
+                value: rerunRecommended ? "Re-run" : "Complete",
+                description: rerunRecommended
+                    ? `${firstValidationIssue}` +
+                    `${remainingIssueCount > 0
+                        ? ` (+${remainingIssueCount} more)`
+                        : ""}`
+                    : "All required summary, metric sections and check fields are present",
+                tone: rerunRecommended ? "bad" : "good"
+            },
+            {
+                title: "Content sanitization and cleanup",
+                value: cleanedTextCount === 0
+                    ? "Clean"
+                    : `${cleanedTextCount} fixes`,
+                description: cleanedTextCount === 0
+                    ? "No AI introductions or whitespace artifacts found"
+                    : "AI introductions and whitespace artifacts were removed",
+                tone: "good"
+            },
+            {
+                title: "Analysis-specific formatting",
+                value: `${config.metrics.length} sections`,
+                description:
+                    `${config.report_title} metric sections were ordered for the report`,
+                tone: rerunRecommended ? "warn" : "good"
+            },
+            {
+                title: "Export preparation",
+                value: "3 formats",
+                description: rerunRecommended
+                    ? "Text, Markdown and HTML are available, but re-run is recommended first"
+                    : "Text, Markdown and HTML formatters are ready",
+                tone: rerunRecommended ? "warn" : "good"
+            }
+        ]
+    }
+}
