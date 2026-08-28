@@ -18,6 +18,7 @@ function App() {
   const [normalizedInput, setNormalizedInput] = useState()
   const [analysisPrompt, setAnalysisPrompt] = useState()
   const [aiAnalysisResponse, setAIAnalysisResponse] = useState()
+  const [analysisError, setAnalysisError] = useState('')
 
   const setFlowOpen = (flowName, open) => {
     setOpenFlows(prev => ({
@@ -31,6 +32,7 @@ function App() {
     setNormalizedInput(undefined)
     setAnalysisPrompt(undefined)
     setAIAnalysisResponse(undefined)
+    setAnalysisError('')
 
     setOpenFlows({
       input: true,
@@ -39,35 +41,41 @@ function App() {
     })
   }
 
-  const handleAnalysisComplete = () => {
+  const handleAnalysisComplete = (rerunRecommended) => {
     setOpenFlows({
       input: false,
-      report: true,
-      developer: false
+      report: !rerunRecommended,
+      developer: rerunRecommended
     })
   }
 
   // Coordinate generation and developer post-processing for both run buttons
   const handleRunAnalysis = async input => {
     setNormalizedInput(input)
+    setAnalysisError('')
 
-    const startedAt = performance.now()
-    const responseText = await generateAnalysis(input, setAnalysisPrompt)
-    const responseTimeMs = Math.round(performance.now() - startedAt)
+    try {
+      const startedAt = performance.now()
+      const responseText = await generateAnalysis(input, setAnalysisPrompt)
+      const responseTimeMs = Math.round(performance.now() - startedAt)
 
-    const result = postProcessAnalysis(
-      responseText,
-      input.analysis_type,
-      {
-        provider: "Ollama",
-        model: MODEL,
-        responseTimeMs
-      }
-    )
+      const result = postProcessAnalysis(
+        responseText,
+        input.analysis_type,
+        {
+          provider: "Ollama",
+          model: MODEL,
+          responseTimeMs
+        }
+      )
 
-    setAIAnalysisResponse(result)
+      setAIAnalysisResponse(result)
 
-    return result
+      return result
+    } catch {
+      setAnalysisError('Ollama could not complete the analysis. Make sure Ollama is running and the selected model is installed, then try again.')
+      throw new Error('Analysis generation failed')
+    }
   }
 
   return (
@@ -80,6 +88,7 @@ function App() {
         onToggle={open => setFlowOpen('input', open)}
       >
         <InputFlow
+          analysisError={analysisError}
           onRunAnalysis={handleRunAnalysis}
           onAnalysisStart={handleAnalysisStart}
           onAnalysisComplete={handleAnalysisComplete}
@@ -103,6 +112,7 @@ function App() {
         onToggle={open => setFlowOpen('developer', open)}
       >
         <DevFlow
+          analysisError={analysisError}
           normalizedInput={normalizedInput}
           analysisPrompt={analysisPrompt}
           aiAnalysisResponse={aiAnalysisResponse}

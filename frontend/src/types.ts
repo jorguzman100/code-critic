@@ -7,22 +7,22 @@ import type { SupportedLanguage } from "./pages/input/languages"
 // ********** Flows **********
 
 export const SUMMARIES = {
-    input: {
-      eyebrow: "INPUT",
-      title: "Setup",
-      description: "Paste/upload code, select one analysis type, tune parameters"
-    },
-    report: {
-      eyebrow: "REPORT",
-      title: "Analysis preview",
-      description: "Overall score, key metrics, findings, recommended actions, export"
-    },
-    developer: {
-      eyebrow: "DEVELOPER",
-      title: "AI Response Review",
-      description: "Normalized input, prompt, post-processing, rerun blockers"
-    }
+  input: {
+    eyebrow: "INPUT",
+    title: "Setup",
+    description: "Paste/upload code, select one analysis type, tune parameters"
+  },
+  report: {
+    eyebrow: "REPORT",
+    title: "Analysis preview",
+    description: "Overall score, key metrics, findings, recommended actions, export"
+  },
+  developer: {
+    eyebrow: "DEVELOPER",
+    title: "AI Response Review",
+    description: "Normalized input, prompt, post-processing, rerun blockers"
   }
+}
 
 export type ChildrenProps = {
   children: ReactNode
@@ -218,8 +218,11 @@ export const ANALYSIS_CONFIG = {
     ],
 
     prompt_rules: [
-      "Use confirmed_issue only when a vulnerable path is visible in the supplied code",
+      "Use confirmed_issue only when a complete vulnerable path is visible in the supplied code",
       "Use review when caller, configuration, authorization, or runtime context is missing",
+      "Before reporting missing validation or authorization, inspect the complete visible function for equivalent guards",
+      "Do not recommend validation, expiration checks, authorization, or logging that is already present",
+      "Treat unsigned identity or session data as a confirmed issue only when visible code trusts it without integrity verification",
       "Apply the severity threshold only to confirmed vulnerabilities",
       "Never claim that the complete application is secure and never invent a CVSS score",
       "Use each vulnerability action as its concrete remediation or verification step"

@@ -53,12 +53,40 @@ export const Report = ({ normalizedInput, aiAnalysisResponse }) => {
     const config = ANALYSIS_CONFIG[aiAnalysisResponse.analysis_type]
     if (!config) return null
 
+    // AI line ranges to prepare small report and export code excerpts
+    const sourceLines = normalizedInput.code.content
+        .replace(/\r\n/g, "\n")
+        .split("\n")
+
     const metrics = config.metrics.map(metric => {
-        const checks = aiAnalysisResponse.metrics?.[metric.name] ?? []
+        const checks =
+            aiAnalysisResponse.metrics?.[metric.name] ?? []
+
+        const formattedChecks = checks.map(check => {
+            let codeExcerpt = ""
+
+            if (Number.isInteger(check.line_start)) {
+                const lastLine = Number.isInteger(check.line_end)
+                    ? check.line_end
+                    : check.line_start
+
+                // Array slice uses a zero-based start and exclusive end
+                codeExcerpt = sourceLines
+                    .slice(check.line_start - 1, lastLine)
+                    .join("\n")
+            }
+
+            return {
+                ...check,
+                language: normalizedInput.code.language,
+                code_excerpt: codeExcerpt
+            }
+        })
+
         return {
             ...metric,
-            checks,
-            score: calculateScore(checks)
+            checks: formattedChecks,
+            score: calculateScore(formattedChecks)
         }
     })
 

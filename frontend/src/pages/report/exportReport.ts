@@ -129,6 +129,10 @@ const createTextReport = (report) => {
             if (check.action) {
                 lines.push(`Recommended action: ${check.action}`)
             }
+
+            if (check.code_excerpt) {
+                lines.push('Code: ', check.code_excerpt)
+            }
         })
     })
 
@@ -193,6 +197,19 @@ const createMarkdownReport = (report) => {
                 "",
                 check.explanation
             )
+
+            if (check.code_excerpt) {
+                const language = check.language
+                    .toLowerCase()
+                    .replace(/[^a-z0-9+#-]/g, "")
+
+                lines.push(
+                    "",
+                    `\`\`\`${language}`,
+                    check.code_excerpt,
+                    "```"
+                )
+            }
 
             if (check.action) {
                 lines.push(

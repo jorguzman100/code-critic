@@ -7,6 +7,7 @@ import { AISettings } from "./AISettings"
 
 
 export const InputFlow = ({ 
+    analysisError,
     onRunAnalysis,
     onAnalysisStart,
     onAnalysisComplete
@@ -26,7 +27,7 @@ export const InputFlow = ({
     })
 
     const [aiSettings, setAISettings] = useState({
-        temperature: 0.3,
+        temperature: 0.1,
         tokens: 3000,
         top_p: 0.9
     })
@@ -71,8 +72,8 @@ export const InputFlow = ({
         button.classList.add('is-generating')
         button.setAttribute('aria-busy', 'true')
         try {
-            await onRunAnalysis(normalizeInput())
-            onAnalysisComplete()
+            const result = await onRunAnalysis(normalizeInput())
+            onAnalysisComplete(result.rerunRecommended)
         } finally {
             button.disabled = false
             button.textContent = 'Generate Analysis'
@@ -88,6 +89,11 @@ export const InputFlow = ({
             <AnalysisType analysis={analysis} setAnalysis={setAnalysis} />
             <AnalysisParameters analysis={analysis} setAnalysis={setAnalysis} />
             <AISettings aiSettings={aiSettings} setAISettings={setAISettings} />
+            {analysisError && (
+                <p className="analysis-error" role="alert">
+                    {analysisError}
+                </p>
+            )}
             <div className="setup-footer">
                 <button
                     className="button button--primary" type="button"

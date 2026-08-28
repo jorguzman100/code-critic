@@ -1121,6 +1121,18 @@ pre::-webkit-scrollbar-thumb,
   }
 }
 
+.analysis-error {
+  grid-column: 1 / -1;
+  margin: 0.9rem 0 0;
+  padding: 0.75rem;
+  border: 1px solid var(--bad);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+  color: var(--bad);
+  font-size: 0.84rem;
+  font-weight: 750;
+}
+
 .setup-footer,
 .report-footer,
 .developer-footer {
@@ -1538,6 +1550,34 @@ pre::-webkit-scrollbar-thumb,
 .check-body {
   display: grid;
   gap: 0.6rem;
+}
+
+.check-code {
+  position: relative;
+  max-width: 100%;
+  overflow: auto;
+  margin: 0;
+  padding: 1.7rem 0.7rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--code-bg);
+  color: var(--code-text);
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  line-height: 1.55;
+  white-space: pre;
+}
+
+.check-code::before {
+  content: attr(data-language);
+  position: absolute;
+  top: 0.35rem;
+  left: 0.7rem;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 0.62rem;
+  font-weight: 850;
+  text-transform: uppercase;
 }
 
 .metric-detail .check-item p {

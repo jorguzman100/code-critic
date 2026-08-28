@@ -3,7 +3,13 @@ import { AIResponseCard } from "./AIResponseCard"
 import { DevCards } from "./DevCards"
 import { DevDashboard } from "./DevDashboard"
 
-export const DevFlow = ({ normalizedInput, analysisPrompt, aiAnalysisResponse, onRunAnalysis }) => {
+export const DevFlow = ({ 
+    analysisError,
+    normalizedInput, 
+    analysisPrompt, 
+    aiAnalysisResponse, 
+    onRunAnalysis 
+}) => {
 
     const handleReRun = async (e: MouseEvent<HTMLButtonElement>) => {
         const button = e.currentTarget
@@ -32,6 +38,11 @@ export const DevFlow = ({ normalizedInput, analysisPrompt, aiAnalysisResponse, o
                 <>
                     <AIResponseCard aiAnalysisResponse={aiAnalysisResponse.rawAnalysis} />
                     <DevDashboard cards={aiAnalysisResponse.dashboard} />
+                    {analysisError && (
+                        <p className="analysis-error" role="alert">
+                            {analysisError}
+                        </p>
+                    )}
                     <div className="developer-footer">
                         <button
                             className="button button--primary"

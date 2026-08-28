@@ -303,7 +303,7 @@ export const postProcessAnalysis = (
             },
             {
                 title: "Report validation",
-                value: rerunRecommended ? "Re-run" : "Complete",
+                value: rerunRecommended ? "Re-run" : "Structure complete",
                 description: rerunRecommended
                     ? `${firstValidationIssue}` +
                     `${remainingIssueCount > 0

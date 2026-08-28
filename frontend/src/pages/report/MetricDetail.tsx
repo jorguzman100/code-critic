@@ -57,6 +57,12 @@ export const MetricDeatil = ({ check }) => {
                     <span>{location}</span>
                 </p>
 
+                {check.code_excerpt && (
+                    <pre className="check-code" data-language={check.language}>
+                        <code>{check.code_excerpt}</code>
+                    </pre>
+                )}
+
                 <p>
                     <b>What this means</b>
                     <span>{check.explanation}</span>
