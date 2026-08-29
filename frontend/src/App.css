@@ -1133,6 +1133,29 @@ pre::-webkit-scrollbar-thumb,
   font-weight: 750;
 }
 
+/* Communicate the shared waiting state without using a modal or alert */
+.analysis-progress {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 750;
+  text-align: right;
+}
+
+/* Show non-fatal post-processing problems without presenting them as errors */
+.analysis-warning {
+  margin: 0 0 0.9rem;
+  padding: 0.75rem;
+  border: 1px solid var(--warn);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  color: var(--warn);
+  font-size: 0.84rem;
+  font-weight: 750;
+  line-height: 1.5;
+}
+
 .setup-footer,
 .report-footer,
 .developer-footer {
@@ -1552,6 +1575,36 @@ pre::-webkit-scrollbar-thumb,
   gap: 0.6rem;
 }
 
+/* Keep long evidence compact while allowing the complete source to be reviewed */
+.check-code-disclosure {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.check-code-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  padding: 0.42rem 0.58rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.check-code-summary::before {
+  content: "+";
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.check-code-disclosure[open] .check-code-summary::before {
+  content: "−";
+}
+
 .check-code {
   position: relative;
   max-width: 100%;
@@ -1578,6 +1631,63 @@ pre::-webkit-scrollbar-thumb,
   font-size: 0.62rem;
   font-weight: 850;
   text-transform: uppercase;
+}
+
+/* Keep the code block background controlled by the application theme */
+.check-code .hljs {
+  display: block;
+  background: transparent;
+  color: var(--code-text);
+}
+
+/* Syntax token colours remain readable on the shared dark code background */
+.check-code .hljs-comment,
+.check-code .hljs-quote {
+  color: #8b9bb4;
+}
+
+.check-code .hljs-keyword,
+.check-code .hljs-selector-tag,
+.check-code .hljs-literal,
+.check-code .hljs-type {
+  color: #c792ea;
+}
+
+.check-code .hljs-string,
+.check-code .hljs-regexp,
+.check-code .hljs-addition,
+.check-code .hljs-attribute {
+  color: #a7e57e;
+}
+
+.check-code .hljs-number,
+.check-code .hljs-symbol,
+.check-code .hljs-bullet {
+  color: #f7c66a;
+}
+
+.check-code .hljs-title,
+.check-code .hljs-section,
+.check-code .hljs-function {
+  color: #82dfff;
+}
+
+.check-code .hljs-variable,
+.check-code .hljs-template-variable {
+  color: #ff9cac;
+}
+
+.check-code .hljs-built_in,
+.check-code .hljs-builtin-name {
+  color: #ffcb6b;
+}
+
+.check-code .hljs-meta {
+  color: #7bdff2;
+}
+
+.check-code .hljs-deletion {
+  color: #ff6b7a;
 }
 
 .metric-detail .check-item p {

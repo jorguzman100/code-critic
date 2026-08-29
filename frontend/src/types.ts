@@ -303,7 +303,8 @@ export const ANALYSIS_CONFIG = {
       "Separate static estimates from measured runtime performance",
       "Never invent latency, throughput, CPU, memory, or benchmark measurements",
       "Recommend an optimization only when visible evidence supports a plausible benefit",
-      "Use each bottleneck or impact action as the smallest supported optimization"
+      "Use each bottleneck or impact action as the smallest supported optimization",
+      "Inspect every visible loop and repeated full-data scan, then prioritize the operation with the greatest algorithmic growth",
     ],
 
     sources: [
@@ -385,8 +386,12 @@ export const ANALYSIS_CONFIG = {
     ],
 
     prompt_rules: [
+      "Apply the selected complexity tolerance when deciding whether complexity requires work",
       "Do not infer dependencies that are not visible in the supplied code",
       "Use unknown when the requested dependency depth requires unavailable files",
+      "Before passing code structure, verify that the class does not combine unrelated responsibilities",
+      "Do not call checks redundant unless two visible checks enforce the same condition",
+      "Do not repeat the same finding in complexity and technical debt",
       "Prefer the smallest useful refactor and do not recommend unnecessary abstractions",
       "Use action as the smallest concrete refactoring that addresses the reported maintainability problem"
     ],

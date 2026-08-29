@@ -5,7 +5,7 @@ import { InputFlow } from "./pages/input/InputFlow"
 import { Report } from "./pages/report/Report"
 import { DevFlow } from "./pages/developer/DevFlow"
 import { SUMMARIES } from "./types"
-import { generateAnalysis, MODEL } from "./pages/input/ollama"
+import { generateAnalysis } from "./pages/input/ai"
 import { postProcessAnalysis } from "./pages/developer/postProcessAnalysis"
 
 function App() {
@@ -19,6 +19,7 @@ function App() {
   const [analysisPrompt, setAnalysisPrompt] = useState()
   const [aiAnalysisResponse, setAIAnalysisResponse] = useState()
   const [analysisError, setAnalysisError] = useState('')
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
 
   const setFlowOpen = (flowName, open) => {
     setOpenFlows(prev => ({
@@ -41,31 +42,37 @@ function App() {
     })
   }
 
-  const handleAnalysisComplete = (rerunRecommended) => {
+  // Show report and open Developer even if review is recommended
+  const handleAnalysisComplete = (result) => {
     setOpenFlows({
-      input: false,
-      report: !rerunRecommended,
-      developer: rerunRecommended
+      // Warnings let the user choose between new inputs and an exact re-run
+      input: result.rerunRecommended,
+      // Every usable report remains visible
+      report: Boolean(result.analysis),
+      // Developer explains why re-running was recommended
+      developer: result.rerunRecommended
     })
   }
 
-  // Coordinate generation and developer post-processing for both run buttons
+  // Coordinate one shared analysis request for Generate and Re-run
   const handleRunAnalysis = async input => {
+    setIsAnalyzing(true)
     setNormalizedInput(input)
     setAnalysisError('')
 
     try {
       const startedAt = performance.now()
-      const responseText = await generateAnalysis(input, setAnalysisPrompt)
+      const response = await generateAnalysis(input, setAnalysisPrompt)
       const responseTimeMs = Math.round(performance.now() - startedAt)
 
       const result = postProcessAnalysis(
-        responseText,
+        response.content,
         input.analysis_type,
         {
-          provider: "Ollama",
-          model: MODEL,
-          responseTimeMs
+          provider: response.provider,
+          model: response.model,
+          responseTimeMs,
+          lineCount: input.code.line_count
         }
       )
 
@@ -73,8 +80,14 @@ function App() {
 
       return result
     } catch {
-      setAnalysisError('Ollama could not complete the analysis. Make sure Ollama is running and the selected model is installed, then try again.')
+      setAnalysisError(
+        'The AI service could not complete the analysis. Check that the backend and selected provider are available, then try again.'
+      )
+
       throw new Error('Analysis generation failed')
+    } finally {
+      // Re-enable both run buttons after success or failure
+      setIsAnalyzing(false)
     }
   }
 
@@ -89,6 +102,7 @@ function App() {
       >
         <InputFlow
           analysisError={analysisError}
+          isAnalyzing={isAnalyzing}
           onRunAnalysis={handleRunAnalysis}
           onAnalysisStart={handleAnalysisStart}
           onAnalysisComplete={handleAnalysisComplete}
@@ -103,6 +117,7 @@ function App() {
         <Report
           normalizedInput={normalizedInput}
           aiAnalysisResponse={aiAnalysisResponse?.analysis}
+          hasPostProcessingIssues={aiAnalysisResponse?.rerunRecommended ?? false}
         />
       </Flow>
 
@@ -113,10 +128,13 @@ function App() {
       >
         <DevFlow
           analysisError={analysisError}
+          isAnalyzing={isAnalyzing}
           normalizedInput={normalizedInput}
           analysisPrompt={analysisPrompt}
           aiAnalysisResponse={aiAnalysisResponse}
           onRunAnalysis={handleRunAnalysis}
+          onAnalysisStart={handleAnalysisStart}
+          onAnalysisComplete={handleAnalysisComplete}
         />
       </Flow>
     </div>

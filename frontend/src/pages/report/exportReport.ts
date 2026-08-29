@@ -7,6 +7,15 @@ const formatStatus = (status) => {
         .replace(/\b\w/g, letter => letter.toUpperCase())
 }
 
+// Avoid presenting an unscored review as a failed percentage
+const formatScore = score => {
+    if (score.applicable === 0) {
+        return "Needs review"
+    }
+
+    return `${score.passed} / ${score.applicable} (${score.percentage}%)`
+}
+
 // Show the exact line or smallest relevant line range
 const getLineLabel = (check) => {
     if (check.line_start === null) {
@@ -83,7 +92,7 @@ const createTextReport = (report) => {
         "CODE CRITIC REPORT",
         "",
         report.title,
-        `Score: ${report.score.passed} / ${report.score.applicable} (${report.score.percentage}%)`,
+        `Score: ${formatScore(report.score)}`,
         "",
         "SUMMARY",
         report.summary,
@@ -107,7 +116,7 @@ const createTextReport = (report) => {
         lines.push(
             "",
             metric.label.toUpperCase(),
-            `Score: ${metric.score.passed} / ${metric.score.applicable} (${metric.score.percentage}%)`
+            `Score: ${formatScore(metric.score)}`
         )
 
         metric.checks.forEach((check, index) => {
@@ -121,17 +130,28 @@ const createTextReport = (report) => {
                 lines.push(`Severity: ${formatStatus(check.severity)}`)
             }
 
+            lines.push(`Where: ${getLocation(check)}`)
+
+            if (check.code_excerpt) {
+                // Plain text cannot collapse content, so preserve and explain long evidence
+                const excerptLabel = check.is_long_excerpt
+                    ? `Full code excerpt (${check.excerpt_line_count} lines; plain text does not support collapsible sections):`
+                    : "Code excerpt:"
+
+                lines.push(
+                    excerptLabel,
+                    check.code_excerpt
+                )
+            }
+
             lines.push(
-                `Where: ${getLocation(check)}`,
                 `What this means: ${check.explanation}`
             )
 
             if (check.action) {
-                lines.push(`Recommended action: ${check.action}`)
-            }
-
-            if (check.code_excerpt) {
-                lines.push('Code: ', check.code_excerpt)
+                lines.push(
+                    `Recommended action: ${check.action}`
+                )
             }
         })
     })
@@ -146,7 +166,7 @@ const createMarkdownReport = (report) => {
         "",
         `## ${report.title}`,
         "",
-        `**Score:** ${report.score.passed} / ${report.score.applicable} (${report.score.percentage}%)`,
+        `**Score:** ${formatScore(report.score)}`,
         "",
         "## Summary",
         "",
@@ -173,7 +193,7 @@ const createMarkdownReport = (report) => {
             "",
             `### ${metric.label}`,
             "",
-            `**Score:** ${metric.score.passed} / ${metric.score.applicable} (${metric.score.percentage}%)`
+            `**Score:** ${formatScore(metric.score)}`
         )
 
         metric.checks.forEach(check => {
@@ -190,18 +210,22 @@ const createMarkdownReport = (report) => {
                 )
             }
 
-            lines.push(
-                `- **Where:** ${getLocation(check)}`,
-                "",
-                "**What this means**",
-                "",
-                check.explanation
-            )
+            lines.push(`- **Where:** ${getLocation(check)}`)
 
             if (check.code_excerpt) {
                 const language = check.language
                     .toLowerCase()
                     .replace(/[^a-z0-9+#-]/g, "")
+
+                // Many Markdown viewers, including GitHub, support HTML disclosures
+                if (check.is_long_excerpt) {
+                    lines.push(
+                        "",
+                        "<details>",
+                        `<summary>Show full excerpt (${check.excerpt_line_count} lines)</summary>`,
+                        ""
+                    )
+                }
 
                 lines.push(
                     "",
@@ -209,12 +233,28 @@ const createMarkdownReport = (report) => {
                     check.code_excerpt,
                     "```"
                 )
+
+                if (check.is_long_excerpt) {
+                    lines.push(
+                        "",
+                        "</details>"
+                    )
+                }
             }
+
+            lines.push(
+                "",
+                "**What this means**",
+                "",
+                check.explanation
+            )
 
             if (check.action) {
                 lines.push(
                     "",
-                    `> **Recommended action:** ${check.action}`
+                    "**Recommended action**",
+                    "",
+                    check.action
                 )
             }
         })
@@ -234,6 +274,11 @@ const createHtmlReport = (reportElement, reportTitle) => {
     if (clonedReport.tagName === "DETAILS") {
         clonedReport.setAttribute("open", "")
     }
+
+    // Long code excerpts always start collapsed in the exported HTML
+    clonedReport
+        .querySelectorAll(".check-code-disclosure")
+        .forEach(excerpt => excerpt.removeAttribute("open"))
 
     // We do not need the export buttons
     clonedReport.querySelector(".report-footer")?.remove()

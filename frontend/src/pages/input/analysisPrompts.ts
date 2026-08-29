@@ -31,7 +31,7 @@ Use statuses consistently:
 A pass must use severity "none" and action null.
 A not_applicable result must use severity "none" and action null.
 A needs_work or confirmed_issue result must provide one concrete action.
-A review result must provide one concrete verification action.
+A review or unknown result must provide one concrete verification action.
 
 Write every explanation and action in clear language for a developer who did not write the code.
 Do not copy or quote source code in the response.
@@ -58,8 +58,11 @@ export const createAnalysisPrompt = (
         .map((rule) => `- ${rule}`)
         .join("\n")
 
+    // Number the same source lines counted during normalization
     const numberedCode = input.code.content
-        .split(/\r?\n/)
+        .replace(/\r\n/g, "\n")
+        .replace(/\n+$/, "")
+        .split("\n")
         .map((line, index) => `${index + 1} | ${line}`)
         .join("\n")
 
@@ -78,13 +81,17 @@ For every check:
 - action: give one direct action that names the code section to change
 - use action null when no change or verification is needed
 - never copy source code into explanation or action
-- never return a complete file or large code excerpt
 - never give vague actions such as "refactor the code" or "improve error handling"
 - prefer one clear instruction over several possible alternatives
 - inspect the complete visible function before claiming that a guard or validation step is missing
+- for identified problems, reference the specific operation instead of an entire file or class
+- for passing structural checks, a larger function or class range is allowed when its complete structure is relevant evidence
+- do not repeat the same evidence range within one metric section
+- do not repeat one problem across different metric sections
 - use confirmed_issue only when the exact unsafe operation and its visible path are present
 - make the action address the reported evidence and never recommend logic already visible in the code
 - do not create a finding from a line that actually prevents the reported problem
+
 
 Do not create metric names outside this list:
 
@@ -116,12 +123,12 @@ ${numberedCode}
 
 
 export const createInputCodePrompt = (): string => {
-  const language =
-    CODE_GENERATION_LANGUAGES[
-      Math.floor(Math.random() * CODE_GENERATION_LANGUAGES.length)
-    ]
+    const language =
+        CODE_GENERATION_LANGUAGES[
+        Math.floor(Math.random() * CODE_GENERATION_LANGUAGES.length)
+        ]
 
-  return `
+    return `
 You are a world class coding generator assistant, you are know for following instructions greatly and ensure your answers comply.
 
 Generate one realistic, self-contained ${language} source-code file.

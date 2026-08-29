@@ -4,6 +4,9 @@ import { exportReport } from "./exportReport"
 import { Metrics } from "./Metrics"
 import { Overall } from "./Overall"
 
+
+const LONG_EXCERPT_LINES = 30
+
 const calculateScore = (checks) => {
     const scoreableChecks = checks.filter((check) =>
         check.status === "pass" ||
@@ -44,7 +47,7 @@ const calculateScore = (checks) => {
 }
 
 
-export const Report = ({ normalizedInput, aiAnalysisResponse }) => {
+export const Report = ({ normalizedInput, aiAnalysisResponse, hasPostProcessingIssues }) => {
     // A ref of the Report se we can use it by the HTML export
     const reportRef = useRef(null)
 
@@ -64,6 +67,7 @@ export const Report = ({ normalizedInput, aiAnalysisResponse }) => {
 
         const formattedChecks = checks.map(check => {
             let codeExcerpt = ""
+            let excerptLineCount = 0
 
             if (Number.isInteger(check.line_start)) {
                 const lastLine = Number.isInteger(check.line_end)
@@ -74,12 +78,19 @@ export const Report = ({ normalizedInput, aiAnalysisResponse }) => {
                 codeExcerpt = sourceLines
                     .slice(check.line_start - 1, lastLine)
                     .join("\n")
+
+                // Count the displayed source lines without changing the evidence
+                excerptLineCount = codeExcerpt
+                    ? codeExcerpt.split("\n").length
+                    : 0
             }
 
             return {
                 ...check,
                 language: normalizedInput.code.language,
-                code_excerpt: codeExcerpt
+                code_excerpt: codeExcerpt,
+                excerpt_line_count: excerptLineCount,
+                is_long_excerpt: excerptLineCount > LONG_EXCERPT_LINES
             }
         })
 
@@ -113,6 +124,12 @@ export const Report = ({ normalizedInput, aiAnalysisResponse }) => {
 
     return (
         <section ref={reportRef} className="selected-report report-shell">
+            {hasPostProcessingIssues && (
+                <p className="analysis-warning" role="status">
+                    Post-processing issues were detected. Review the findings
+                    and evidence ranges carefully before using this report.
+                </p>
+            )}
             <Overall
                 normalizedInput={normalizedInput}
                 aiAnalysisResponse={aiAnalysisResponse}

@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react"
+import { useState } from "react"
 import { ANALYSIS_CONFIG, type AnalysisState, type CodeInputState, type NormalizedAnalysisInput } from "../../types"
 import { CodeInput } from "./CodeInput"
 import { AnalysisType } from "./AnalysisType"
@@ -6,12 +6,13 @@ import { AnalysisParameters } from "./AnalysisParameters"
 import { AISettings } from "./AISettings"
 
 
-export const InputFlow = ({ 
+export const InputFlow = ({
     analysisError,
+    isAnalyzing,
     onRunAnalysis,
     onAnalysisStart,
     onAnalysisComplete
-    }) => {
+}) => {
 
     const [inputCode, setInputCode] = useState<CodeInputState>({
         fileName: '',
@@ -32,6 +33,22 @@ export const InputFlow = ({
         top_p: 0.9
     })
 
+    // Scale the default automatically but preserve a deliberate slider choice
+    const getMaxTokens = (lineCount: number) => {
+        if (aiSettings.tokens !== 3000) {
+            return aiSettings.tokens
+        }
+
+        if (lineCount >= 350) {
+            return 5000
+        }
+
+        if (lineCount >= 200) {
+            return 4000
+        }
+
+        return 3000
+    }
 
     const validateInput = () => {
         const selectedParameterCount =
@@ -56,29 +73,20 @@ export const InputFlow = ({
             "parameters": analysis.parameters,
             "generation_params": {
                 "temperature": aiSettings.temperature,
-                "max_tokens": aiSettings.tokens,
+                "max_tokens": getMaxTokens(inputCode.lines),
                 "top_p": aiSettings.top_p
             }
         }
     }
 
-    const handleRun = async (e: MouseEvent<HTMLButtonElement>) => {
-        // Clear the previous analysis
+    const handleRun = async () => {
         onAnalysisStart()
 
-        const button = e.currentTarget
-        button.disabled = true
-        button.textContent = 'Generating...'
-        button.classList.add('is-generating')
-        button.setAttribute('aria-busy', 'true')
         try {
             const result = await onRunAnalysis(normalizeInput())
-            onAnalysisComplete(result.rerunRecommended)
-        } finally {
-            button.disabled = false
-            button.textContent = 'Generate Analysis'
-            button.classList.remove('is-generating')
-            button.removeAttribute('aria-busy')
+            onAnalysisComplete(result)
+        } catch {
+            // App already provides the related user-facing error message
         }
     }
 
@@ -94,12 +102,23 @@ export const InputFlow = ({
                     {analysisError}
                 </p>
             )}
+            {isAnalyzing && (
+                <p className="analysis-progress" role="status">
+                    AI analysis in progress. Please wait before starting another analysis.
+                </p>
+            )}
             <div className="setup-footer">
                 <button
-                    className="button button--primary" type="button"
+                    className={
+                        `button button--primary ${isAnalyzing ? 'is-generating' : ''}`
+                    }
+                    type="button"
                     onClick={handleRun}
-                    disabled={!validateInput()}
-                >Generate Analysis</button>
+                    disabled={isAnalyzing || !validateInput()}
+                    aria-busy={isAnalyzing}
+                >
+                    {isAnalyzing ? 'Analyzing...' : 'Generate Analysis'}
+                </button>
             </div>
         </>
     )

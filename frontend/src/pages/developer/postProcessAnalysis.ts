@@ -28,10 +28,12 @@ const REQUIRED_TEXT_FIELDS = [
 const ACTION_STATUSES = [
     "needs_work",
     "confirmed_issue",
-    "review"
+    "review",
+    "unknown"
 ]
 
 // Parse, validate, clean and prepare one AI response for the report
+
 export const postProcessAnalysis = (
     responseText,
     analysisType,
@@ -95,6 +97,11 @@ export const postProcessAnalysis = (
     }
 
     const validationIssues = []
+    // Track exact duplicate findings
+    const seenChecks = new Set()
+
+    // Maintainability metrics should not repeat one actionable evidence range
+    const maintainabilityEvidence = new Set()
     const parsedMetrics = parsedAnalysis?.metrics
 
     // Validate the top-level report fields
@@ -145,6 +152,25 @@ export const postProcessAnalysis = (
                 }
             })
 
+            // Keep security and non-security statuses consistent with the prompt contract
+            if (
+                analysisType === "security" &&
+                check.status === "needs_work"
+            ) {
+                validationIssues.push(
+                    `${checkLabel} must use confirmed_issue, review, unknown, pass, or not_applicable`
+                )
+            }
+
+            if (
+                analysisType !== "security" &&
+                check.status === "confirmed_issue"
+            ) {
+                validationIssues.push(
+                    `${checkLabel} uses a security-only status`
+                )
+            }
+
             if (!VALID_STATUSES.includes(check.status)) {
                 validationIssues.push(`${checkLabel} has an invalid status`)
             }
@@ -173,6 +199,87 @@ export const postProcessAnalysis = (
                 check.line_end < check.line_start
             ) {
                 validationIssues.push(`${checkLabel} has a reversed line range`)
+            }
+
+            const lineStartIsValid = Number.isInteger(check.line_start)
+            const lineEndIsValid = Number.isInteger(check.line_end)
+
+            // Use the complete evidence range when checking duplicated findings
+            const lastLine = lineEndIsValid
+                ? check.line_end
+                : check.line_start
+
+            if (
+                lineStartIsValid &&
+                (
+                    check.line_start < 1 ||
+                    check.line_start > ai.lineCount
+                )
+            ) {
+                validationIssues.push(
+                    `${checkLabel} start line is outside the submitted code`
+                )
+            }
+
+            if (
+                lineEndIsValid &&
+                (
+                    check.line_end < 1 ||
+                    check.line_end > ai.lineCount
+                )
+            ) {
+                validationIssues.push(
+                    `${checkLabel} end line is outside the submitted code`
+                )
+            }
+
+            if (check.line_start === null && lineEndIsValid) {
+                validationIssues.push(
+                    `${checkLabel} has an end line without a start line`
+                )
+            }
+
+
+            // Catch findings that repeat the exact same information
+            const duplicateKey = [
+                check.title,
+                check.code_section,
+                check.line_start,
+                check.line_end,
+                check.explanation,
+                check.action
+            ]
+                .map(value => String(value ?? "").trim().toLowerCase())
+                .join("|")
+
+            if (seenChecks.has(duplicateKey)) {
+                validationIssues.push(
+                    `${checkLabel} duplicates another check`
+                )
+            } else {
+                seenChecks.add(duplicateKey)
+            }
+
+            // Maintainability dimensions should not reuse one actionable finding
+            if (
+                analysisType === "maintainability" &&
+                ACTION_STATUSES.includes(check.status) &&
+                lineStartIsValid &&
+                Number.isInteger(lastLine)
+            ) {
+                const evidenceKey = [
+                    check.code_section.trim().toLowerCase(),
+                    check.line_start,
+                    lastLine
+                ].join("|")
+
+                if (maintainabilityEvidence.has(evidenceKey)) {
+                    validationIssues.push(
+                        `${checkLabel} repeats evidence from another maintainability finding`
+                    )
+                } else {
+                    maintainabilityEvidence.add(evidenceKey)
+                }
             }
 
             if (
@@ -232,6 +339,7 @@ export const postProcessAnalysis = (
         return cleaned
     }
 
+
     const metrics = {}
 
     // Keep metric sections in the order defined by ANALYSIS_CONFIG
@@ -254,6 +362,7 @@ export const postProcessAnalysis = (
                 line_start: Number.isInteger(check.line_start)
                     ? check.line_start
                     : null,
+                // Preserve the complete validated evidence range returned by the AI
                 line_end: Number.isInteger(check.line_end)
                     ? check.line_end
                     : null,
@@ -282,6 +391,8 @@ export const postProcessAnalysis = (
         check => check.action
     ).length
 
+    const cleanupCount = cleanedTextCount
+
     const rerunRecommended = validationIssues.length > 0
     const firstValidationIssue = validationIssues[0]
     const remainingIssueCount = validationIssues.length - 1
@@ -303,23 +414,23 @@ export const postProcessAnalysis = (
             },
             {
                 title: "Report validation",
-                value: rerunRecommended ? "Re-run" : "Structure complete",
+                value: rerunRecommended ? "Issues detected" : "Schema complete",
                 description: rerunRecommended
                     ? `${firstValidationIssue}` +
                     `${remainingIssueCount > 0
                         ? ` (+${remainingIssueCount} more)`
                         : ""}`
-                    : "All required summary, metric sections and check fields are present",
+                    : "All required fields and evidence rules passed",
                 tone: rerunRecommended ? "bad" : "good"
             },
             {
                 title: "Content sanitization and cleanup",
-                value: cleanedTextCount === 0
+                value: cleanupCount === 0
                     ? "Clean"
-                    : `${cleanedTextCount} fixes`,
-                description: cleanedTextCount === 0
+                    : `${cleanupCount} fixes`,
+                description: cleanupCount === 0
                     ? "No AI introductions or whitespace artifacts found"
-                    : "AI introductions and whitespace artifacts were removed",
+                    : "AI introductions and whitespace artifacts were cleaned from the report",
                 tone: "good"
             },
             {
@@ -331,9 +442,9 @@ export const postProcessAnalysis = (
             },
             {
                 title: "Export preparation",
-                value: "3 formats",
+                value: rerunRecommended ? "Ready with warnings" : "3 formats",
                 description: rerunRecommended
-                    ? "Text, Markdown and HTML are available, but re-run is recommended first"
+                    ? "Report and exports are available, but review validation issues before exporting"
                     : "Text, Markdown and HTML formatters are ready",
                 tone: rerunRecommended ? "warn" : "good"
             }

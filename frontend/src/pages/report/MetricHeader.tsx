@@ -5,9 +5,13 @@ export const MetricHeader = ({ label, focus, score }) => {
                 {label}
             </strong>
             <span className="metric-value">
-                {score.passed} / {score.applicable}
-                {" · "}
-                {score.percentage}%
+                {score.applicable === 0 ? ('Needs review') : (
+                    <>
+                        {score.passed} / {score.applicable}
+                        {" · "}
+                        {score.percentage}%
+                    </>
+                )}
             </span>
         </header>
     )

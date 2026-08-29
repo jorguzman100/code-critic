@@ -1,3 +1,39 @@
+import hljs from "highlight.js"
+
+// Convert application labels to names understood by Highlight.js
+const HIGHLIGHT_LANGUAGE_ALIASES: Record<string, string> = {
+    "bash/shell": "bash",
+    "c#": "csharp",
+    "c++": "cpp",
+    "html": "xml",
+    "assembly": "x86asm",
+    "visual basic (.net)": "vbnet",
+    "vba": "vbnet",
+    "micropython": "python",
+    "f#": "fsharp"
+}
+
+// Highlight known languages and use automatic detection as a fallback
+const highlightCode = (
+    code: string,
+    language: string
+): string => {
+    const languageName = language.toLowerCase()
+
+    const highlightLanguage =
+        HIGHLIGHT_LANGUAGE_ALIASES[languageName] ??
+        languageName
+
+    if (hljs.getLanguage(highlightLanguage)) {
+        return hljs.highlight(code, {
+            language: highlightLanguage,
+            ignoreIllegals: true
+        }).value
+    }
+
+    return hljs.highlightAuto(code).value
+}
+
 export const MetricDeatil = ({ check }) => {
     let tone
 
@@ -12,6 +48,7 @@ export const MetricDeatil = ({ check }) => {
             tone = "danger"
             break
         case "review":
+        case "unknown":
             tone = "review"
             break
         default:
@@ -37,6 +74,27 @@ export const MetricDeatil = ({ check }) => {
         .filter(Boolean)
         .join(" · ")
 
+    // Prepare syntax markup only when the check contains code evidence
+    const highlightedCode = check.code_excerpt
+        ? highlightCode(check.code_excerpt, check.language)
+        : ""
+
+    // Reuse the same code block inside normal and collapsible presentations
+    const codeBlock = check.code_excerpt ? (
+        <pre
+            className="check-code"
+            data-language={check.language}
+        >
+            {/* Highlight.js escapes the code before returning syntax spans */}
+            <code
+                className="hljs"
+                dangerouslySetInnerHTML={{
+                    __html: highlightedCode
+                }}
+            />
+        </pre>
+    ) : null
+
     return (
         <article className={`check-item check-item--${tone}`}>
             <div className="check-head">
@@ -57,11 +115,16 @@ export const MetricDeatil = ({ check }) => {
                     <span>{location}</span>
                 </p>
 
-                {check.code_excerpt && (
-                    <pre className="check-code" data-language={check.language}>
-                        <code>{check.code_excerpt}</code>
-                    </pre>
-                )}
+                {/* Collapse long evidence without rchanging source lines */}
+                {check.is_long_excerpt ? (
+                    <details className="check-code-disclosure">
+                        <summary className="check-code-summary">
+                            Show full excerpt ({check.excerpt_line_count} lines)
+                        </summary>
+
+                        {codeBlock}
+                    </details>
+                ) : codeBlock}
 
                 <p>
                     <b>What this means</b>

@@ -1,13 +1,18 @@
 import { validateCodeInput } from "./languageDetect"
 import type { CodeInputEvent, CodeInputProps } from "../../types"
-import { generateInputCode } from "./ollama"
+import { generateInputCode } from "./ai"
 import { CODE_INPUT_LIMITS, getLanguageLabel } from "./languages"
+import { useState } from "react"
 
 
 export const CodeInput = ({ inputCode, setInputCode, aiSettings }: CodeInputProps) => {
+    const [generationError, setGenerationError] = useState('')
     const hasCode = inputCode.code.split('\n').length > 1
 
     const handleChange = async (e: CodeInputEvent) => {
+        // Remove an old generation error when the user tries another input
+        setGenerationError('')
+
         let selectedFile: File | null = null
         let fileName = 'No file selected'
         let code = ''
@@ -31,6 +36,17 @@ export const CodeInput = ({ inputCode, setInputCode, aiSettings }: CodeInputProp
             try {
                 code = await generateInputCode(aiSettings)
                 fileName = 'Generated with AI'
+
+            } catch (error) {
+                // Display the safe backend message beside the related input
+                setGenerationError(
+                    error instanceof Error
+                        ? error.message
+                        : 'AI code generation failed'
+                )
+
+                return
+
             } finally {
                 button.disabled = false
                 button.textContent = 'AI Generate'
@@ -86,6 +102,11 @@ export const CodeInput = ({ inputCode, setInputCode, aiSettings }: CodeInputProp
                     value={inputCode.code}
                     onChange={handleChange} />
             </label>
+            {generationError && (
+                <p className="analysis-error" role="alert">
+                    {generationError}
+                </p>
+            )}
         </section>
     )
 }

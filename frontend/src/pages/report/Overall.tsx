@@ -3,8 +3,10 @@ export const Overall = ({ normalizedInput, aiAnalysisResponse, config, score }) 
     return (
         <article className={`overall-card overall-card--${score.tone}`}>
             <span className="overall-score">
-                <strong>{score.percentage}</strong>
-                <small>{score.passed} / {score.applicable}</small>
+                <strong>{score.applicable === 0 ? '-' : score.percentage}</strong>
+                <small>{score.applicable === 0
+                    ? 'Needs review' : `${score.passed} / ${score.applicable}`
+                }</small>
             </span>
             <div className="overall-copy">
                 <div className="report-title-row">
