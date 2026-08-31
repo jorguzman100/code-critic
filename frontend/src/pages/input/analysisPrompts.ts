@@ -40,6 +40,97 @@ Return only one JSON object matching the supplied response schema.
 Do not return Markdown, code fences, introductions, or additional properties.
 `.trim()
 
+// Give each analysis type one small input/output example
+// Only the example matching the selected analysis is added to the prompt
+const ANALYSIS_EXAMPLES = {
+    quality: `
+Example source:
+
+1 | function calculatePrice(subtotal) {
+2 |     return subtotal * 1.2
+3 | }
+
+Example output for the magic_values audit:
+
+{
+  "audit_id": "magic_values",
+  "title": "Magic values",
+  "status": "needs_work",
+  "severity": "medium",
+  "code_section": "calculatePrice",
+  "line_start": 2,
+  "line_end": 2,
+  "explanation": "The price calculation uses an unexplained multiplier, so its business meaning cannot be understood from the function.",
+  "action": "Replace the fixed multiplier in calculatePrice with a named tax rate parameter or constant."
+}
+`.trim(),
+
+    security: `
+Example source:
+
+1 | function renderMessage(message) {
+2 |     output.innerHTML = message
+3 | }
+
+Example output for the input_injection_safety audit:
+
+{
+  "audit_id": "input_injection_safety",
+  "title": "Input and injection safety",
+  "status": "confirmed_issue",
+  "severity": "high",
+  "code_section": "renderMessage",
+  "line_start": 2,
+  "line_end": 2,
+  "explanation": "Untrusted message content reaches an HTML-rendering sink without visible escaping or sanitization, allowing injected markup to execute.",
+  "action": "Replace the innerHTML assignment in renderMessage with textContent when HTML formatting is not required."
+}
+`.trim(),
+
+    performance: `
+Example source:
+
+1 | function attachOwners(orders, users) {
+2 |     return orders.map(order => users.find(user => user.id === order.userId))
+3 | }
+
+Example output for the algorithmic_efficiency audit:
+
+{
+  "audit_id": "algorithmic_efficiency",
+  "title": "Algorithmic efficiency",
+  "status": "needs_work",
+  "severity": "medium",
+  "code_section": "attachOwners",
+  "line_start": 2,
+  "line_end": 2,
+  "explanation": "The function scans the complete users collection for every order, so the amount of work grows with both collection sizes.",
+  "action": "Build a user lookup Map before mapping the orders, then read each owner by userId."
+}
+`.trim(),
+
+    maintainability: `
+Example source:
+
+1 | function formatCustomerName(firstName, lastName) {
+2 |     return firstName.trim() + " " + lastName.trim()
+3 | }
+
+Example output for the responsibility_boundaries audit:
+
+{
+  "audit_id": "responsibility_boundaries",
+  "title": "Responsibility boundaries",
+  "status": "pass",
+  "severity": "none",
+  "code_section": "formatCustomerName",
+  "line_start": 1,
+  "line_end": 3,
+  "explanation": "The function has one focused responsibility and contains only the logic needed to format a customer name.",
+  "action": null
+}
+`.trim()
+}
 
 export const createAnalysisPrompt = (
     input: NormalizedAnalysisInput
@@ -61,6 +152,10 @@ export const createAnalysisPrompt = (
     const analysisRules = config.prompt_rules
         .map((rule) => `- ${rule}`)
         .join("\n")
+
+    // Use only the example for the selected analysis type
+    const analysisExample =
+        ANALYSIS_EXAMPLES[input.analysis_type]
 
     // Number the same source lines counted during normalization
     const numberedCode = input.code.content
@@ -118,6 +213,15 @@ ${metricInstructions}
 Analysis-specific rules:
 
 ${analysisRules}
+
+Example for the selected analysis type:
+
+The following is one complete check example, not a complete analysis response.
+Use it only to understand evidence quality, status selection, line ranges, explanation style, and action style.
+Do not copy its finding, source code, line numbers, or wording into the real analysis.
+The final response must still contain every fixed audit required by the supplied response schema.
+
+${analysisExample}
 
 Selected parameters:
 
