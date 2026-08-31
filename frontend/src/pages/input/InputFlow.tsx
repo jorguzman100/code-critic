@@ -6,6 +6,19 @@ import { AnalysisParameters } from "./AnalysisParameters"
 import { AISettings } from "./AISettings"
 
 
+// Suggest a token limit based on the submitted code length
+const getSuggestedMaxTokens = (lineCount: number) => {
+    if (lineCount >= 350) {
+        return 5000
+    }
+
+    if (lineCount >= 200) {
+        return 4000
+    }
+
+    return 3000
+}
+
 export const InputFlow = ({
     analysisError,
     isAnalyzing,
@@ -33,21 +46,28 @@ export const InputFlow = ({
         top_p: 0.9
     })
 
-    // Scale the default automatically but preserve a deliberate slider choice
-    const getMaxTokens = (lineCount: number) => {
-        if (aiSettings.tokens !== 3000) {
-            return aiSettings.tokens
+    const [tokensCustomized, setTokensCustomized] = useState(false)
+
+
+    // Update UI's tokens value when new code is processed / user selection
+    const handleCodeLineCountChange = (lineCount: number) => {
+        if (tokensCustomized) {
+            return
         }
 
-        if (lineCount >= 350) {
-            return 5000
-        }
+        const suggestedTokens =
+            getSuggestedMaxTokens(lineCount)
 
-        if (lineCount >= 200) {
-            return 4000
-        }
+        setAISettings(previous => {
+            if (previous.tokens === suggestedTokens) {
+                return previous
+            }
 
-        return 3000
+            return {
+                ...previous,
+                tokens: suggestedTokens
+            }
+        })
     }
 
     const validateInput = () => {
@@ -58,7 +78,7 @@ export const InputFlow = ({
             selectedParameterCount ===
             ANALYSIS_CONFIG[analysis.type].parameters.length
 
-        return inputCode.valid === 'Valid' && parametersReady
+        return inputCode.valid === 'Ready' && parametersReady
     }
 
     const normalizeInput = (): NormalizedAnalysisInput => {
@@ -73,7 +93,7 @@ export const InputFlow = ({
             "parameters": analysis.parameters,
             "generation_params": {
                 "temperature": aiSettings.temperature,
-                "max_tokens": getMaxTokens(inputCode.lines),
+                "max_tokens": aiSettings.tokens,
                 "top_p": aiSettings.top_p
             }
         }
@@ -93,10 +113,19 @@ export const InputFlow = ({
 
     return (
         <>
-            <CodeInput inputCode={inputCode} setInputCode={setInputCode} aiSettings={aiSettings} />
+            <CodeInput
+                inputCode={inputCode}
+                setInputCode={setInputCode}
+                aiSettings={aiSettings}
+                onLineCountChange={handleCodeLineCountChange}
+            />
             <AnalysisType analysis={analysis} setAnalysis={setAnalysis} />
             <AnalysisParameters analysis={analysis} setAnalysis={setAnalysis} />
-            <AISettings aiSettings={aiSettings} setAISettings={setAISettings} />
+            <AISettings
+                aiSettings={aiSettings}
+                setAISettings={setAISettings}
+                onTokensCustomized={() => setTokensCustomized(true)}
+            />
             {analysisError && (
                 <p className="analysis-error" role="alert">
                     {analysisError}

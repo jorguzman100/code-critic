@@ -16,7 +16,7 @@ Before reporting a problem, silently verify all of the following:
 - Inspect the complete visible function or code section for guards that already prevent it
 - Do not report validation, authorization, expiration checks, error handling, or other protections as missing when equivalent logic is visible
 - Make the line range point to the problematic operation, not to code that prevents the problem
-- Use review or unknown when visible evidence is incomplete or conflicting
+- Use review when visible evidence is incomplete, conflicting, or requires external context
 - Never recommend behavior that the supplied code already implements
 Never invent runtime behavior, benchmarks, dependencies, callers, configuration, or business context.
 
@@ -25,13 +25,12 @@ Use statuses consistently:
 - needs_work: a quality, performance, or maintainability problem is visible
 - confirmed_issue: a security vulnerability is visible
 - review: additional context or verification is required
-- unknown: the result cannot be determined
 - not_applicable: the check does not apply
 
 A pass must use severity "none" and action null.
 A not_applicable result must use severity "none" and action null.
 A needs_work or confirmed_issue result must provide one concrete action.
-A review or unknown result must provide one concrete verification action.
+A review result must provide one concrete verification action.
 
 Write every explanation and action in clear language for a developer who did not write the code.
 Do not copy or quote source code in the response.
@@ -48,11 +47,16 @@ export const createAnalysisPrompt = (
     const config = ANALYSIS_CONFIG[input.analysis_type]
 
     const metricInstructions = config.metrics
-        .map(
-            (metric) =>
-                `- ${metric.name} (${metric.label}): ${metric.focus}`
-        )
-        .join("\n")
+        .map(metric => {
+            const checks = metric.checks
+                .map(check =>
+                    `  - ${check.id} (${check.title}): ${check.focus}`
+                )
+                .join("\n")
+
+            return `${metric.name} (${metric.label}):\n${checks}`
+        })
+        .join("\n\n")
 
     const analysisRules = config.prompt_rules
         .map((rule) => `- ${rule}`)
@@ -70,7 +74,21 @@ export const createAnalysisPrompt = (
 Perform a ${input.analysis_type} analysis.
 
 Write the summary as one short executive paragraph for a general audience.
-Return at least one evidence-based check for every required metric.
+Write code_purpose as one short sentence describing the visible code's main purpose.
+If the source is incomplete, describe only the visible portion.
+
+Evaluate every fixed audit listed below exactly once.
+
+For every fixed audit:
+- Return its exact audit_id
+- Use pass when visible evidence satisfies the audit
+- Use needs_work when a quality, performance, or maintainability problem is visible
+- Use confirmed_issue only for a visible security vulnerability
+- Use review only when the audit genuinely requires unavailable external context
+- Use not_applicable only when the audit cannot apply to this type of code
+- Never change the audit title or replace the audit with another topic
+- Never omit a fixed audit
+- Never invent a problem to avoid returning pass
 
 For every check:
 
@@ -141,9 +159,9 @@ Requirements:
 - Use the standard library and no external packages
 - Include natural strengths and problems that code analysis can identify
 - Do not use repeated comments, placeholder functions, or meaningless assignments
-- Stay between ${CODE_INPUT_LIMITS.minimum + 100} and ${CODE_INPUT_LIMITS.maximum} physical lines
+- Stay between ${CODE_INPUT_LIMITS.minimum + 50} and ${CODE_INPUT_LIMITS.minimum + 100} physical lines
 - Silently count the number of lines you generated, if they are under the ${CODE_INPUT_LIMITS.minimum + 100} continue adding more code lines that make sense. 
-- Do not finish until you have reached at minimum ${CODE_INPUT_LIMITS.minimum + 100} lines of code.
+- Do not finish until you have reached at minimum ${CODE_INPUT_LIMITS.minimum + 50} lines of code.
 
 Return only the completed source-code file.
 `.trim()

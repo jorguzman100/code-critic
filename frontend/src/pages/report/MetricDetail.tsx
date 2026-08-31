@@ -13,6 +13,14 @@ const HIGHLIGHT_LANGUAGE_ALIASES: Record<string, string> = {
     "f#": "fsharp"
 }
 
+const STATUS_LABELS = {
+    pass: "pass",
+    needs_work: "fail",
+    confirmed_issue: "confirmed issue",
+    review: "manual",
+    not_applicable: "n/a"
+}
+
 // Highlight known languages and use automatic detection as a fallback
 const highlightCode = (
     code: string,
@@ -48,14 +56,13 @@ export const MetricDeatil = ({ check }) => {
             tone = "danger"
             break
         case "review":
-        case "unknown":
             tone = "review"
             break
         default:
             tone = "neutral"
     }
 
-    const statusLabel = check.status.replaceAll("_", " ")
+    const statusLabel = STATUS_LABELS[check.status] ?? "manual"
     let lineLabel = ""
 
     // Show only the smallest relevant line or line range
@@ -96,8 +103,8 @@ export const MetricDeatil = ({ check }) => {
     ) : null
 
     return (
-        <article className={`check-item check-item--${tone}`}>
-            <div className="check-head">
+        <details className={`check-item check-item--${tone}`}>
+            <summary className="check-head">
                 <span className="check-state">{statusLabel}</span>
                 <strong>{check.title}</strong>
 
@@ -107,7 +114,7 @@ export const MetricDeatil = ({ check }) => {
                         {check.severity}
                     </span>
                 )}
-            </div>
+            </summary>
 
             <div className="check-body">
                 <p className="check-location">
@@ -115,16 +122,15 @@ export const MetricDeatil = ({ check }) => {
                     <span>{location}</span>
                 </p>
 
-                {/* Collapse long evidence without rchanging source lines */}
-                {check.is_long_excerpt ? (
+                {check.code_excerpt && (
                     <details className="check-code-disclosure">
                         <summary className="check-code-summary">
-                            Show full excerpt ({check.excerpt_line_count} lines)
+                            Show excerpt ({check.excerpt_line_count} lines)
                         </summary>
 
                         {codeBlock}
                     </details>
-                ) : codeBlock}
+                )}
 
                 <p>
                     <b>What this means</b>
@@ -139,6 +145,6 @@ export const MetricDeatil = ({ check }) => {
                     </p>
                 )}
             </div>
-        </article>
+        </details>
     )
 }

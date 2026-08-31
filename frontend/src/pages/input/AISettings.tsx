@@ -1,10 +1,17 @@
 import type { ChangeEvent } from "react"
 import type { AISettingsProps } from "../../types"
 
-export const AISettings = ({ aiSettings, setAISettings }: AISettingsProps) => {
+export const AISettings = ({
+    aiSettings,
+    setAISettings,
+    onTokensCustomized
+}: AISettingsProps) => {
 
     const handleAISettingsChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const {name, value} = e.currentTarget
+        const { name, value } = e.currentTarget
+
+        // Preserve user changes
+        if (name === 'tokens') onTokensCustomized()
 
         setAISettings(prev => ({
             ...prev,
@@ -21,7 +28,7 @@ export const AISettings = ({ aiSettings, setAISettings }: AISettingsProps) => {
                         Temp
                         <strong>{aiSettings.temperature}</strong>
                     </span>
-                    <input 
+                    <input
                         type="range" min="0" max="2" step="0.1"
                         name='temperature'
                         value={aiSettings.temperature}
@@ -33,11 +40,11 @@ export const AISettings = ({ aiSettings, setAISettings }: AISettingsProps) => {
                         Tokens
                         <strong>{aiSettings.tokens}</strong>
                     </span>
-                    <input 
-                    type="range" min="1500" max="9000" step="100" 
-                    name='tokens'
-                    value={aiSettings.tokens} 
-                    onChange={handleAISettingsChange}
+                    <input
+                        type="range" min="1500" max="9000" step="100"
+                        name='tokens'
+                        value={aiSettings.tokens}
+                        onChange={handleAISettingsChange}
                     />
                 </label>
                 <label className="range-field">
@@ -45,11 +52,11 @@ export const AISettings = ({ aiSettings, setAISettings }: AISettingsProps) => {
                         Top-p
                         <strong>{aiSettings.top_p}</strong>
                     </span>
-                    <input 
-                    type="range" min="0" max="1" step="0.1" 
-                    name="top_p"
-                    value={aiSettings.top_p} 
-                    onChange={handleAISettingsChange}
+                    <input
+                        type="range" min="0" max="1" step="0.1"
+                        name="top_p"
+                        value={aiSettings.top_p}
+                        onChange={handleAISettingsChange}
                     />
                 </label>
             </div>

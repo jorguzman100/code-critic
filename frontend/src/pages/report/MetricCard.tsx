@@ -3,7 +3,11 @@ import { MetricHeader } from "./MetricHeader"
 
 export const MetricCard = ({ metric }) => {
     return (
-        <article className={`metric-detail metric-detail--${metric.score.tone}`}>
+        <details
+            className={
+                `metric-detail metric-detail--${metric.score.tone}`
+            }
+        >
             <MetricHeader
                 label={metric.label}
                 focus={metric.focus}
@@ -11,13 +15,13 @@ export const MetricCard = ({ metric }) => {
             />
 
             <div className="check-list">
-                {metric.checks.map((check, index) => (
-                    <MetricDeatil 
-                    key={`${metric.name}-${index}`}
-                    check={check}
+                {metric.checks.map(check => (
+                    <MetricDeatil
+                        key={check.audit_id}
+                        check={check}
                     />
                 ))}
             </div>
-        </article>
+        </details>
     )
 }

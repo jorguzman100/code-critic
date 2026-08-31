@@ -1,19 +1,45 @@
 import appStyles from "../../App.css?raw"
 
-// Turn internal status names into labels
-const formatStatus = (status) => {
-    return status
-        .replaceAll("_", " ")
-        .replace(/\b\w/g, letter => letter.toUpperCase())
+// Turn internal status names into consistent report labels
+const STATUS_LABELS = {
+    pass: "Pass",
+    needs_work: "Fail",
+    confirmed_issue: "Confirmed issue",
+    review: "Manual",
+    not_applicable: "N/A"
 }
 
-// Avoid presenting an unscored review as a failed percentage
+const formatStatus = status => {
+    return STATUS_LABELS[status] ??
+        status
+            .replaceAll("_", " ")
+            .replace(/\b\w/g, letter => letter.toUpperCase())
+}
+
+// Manual and N/A audits are reported but excluded from the score
 const formatScore = score => {
-    if (score.applicable === 0) {
-        return "Needs review"
+    const details = []
+
+    if (score.scored === 0) {
+        details.push("No scored audits")
+    } else {
+        details.push(
+            `${score.passed} of ${score.scored} scored audits passed (${score.percentage}%)`
+        )
     }
 
-    return `${score.passed} / ${score.applicable} (${score.percentage}%)`
+    details.push(`${score.failed} failed`)
+    details.push(`${score.total} audits total`)
+
+    if (score.manual > 0) {
+        details.push(`${score.manual} manual`)
+    }
+
+    if (score.notApplicable > 0) {
+        details.push(`${score.notApplicable} N/A`)
+    }
+
+    return details.join("; ")
 }
 
 // Show the exact line or smallest relevant line range
@@ -97,7 +123,13 @@ const createTextReport = (report) => {
         "SUMMARY",
         report.summary,
         "",
-        "PARAMETERS"
+        "CODE OVERVIEW",
+        report.codePurpose,
+        `- File/source: ${report.codeMetadata.fileName}`,
+        `- Language: ${report.codeMetadata.language}`,
+        `- Lines: ${report.codeMetadata.lineCount}`,
+        "",
+        "SELECTED ANALYSIS PARAMETERS"
     ]
 
     report.parameters.forEach(parameter => {
@@ -172,7 +204,15 @@ const createMarkdownReport = (report) => {
         "",
         report.summary,
         "",
-        "## Parameters",
+        "## Code overview",
+        "",
+        report.codePurpose,
+        "",
+        `- **File/source:** ${report.codeMetadata.fileName}`,
+        `- **Language:** ${report.codeMetadata.language}`,
+        `- **Lines:** ${report.codeMetadata.lineCount}`,
+        "",
+        "## Selected analysis parameters",
         ""
     ]
 

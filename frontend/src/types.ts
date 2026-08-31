@@ -35,7 +35,8 @@ export type ChildrenProps = {
 export type CodeInputProps = {
   inputCode: CodeInputState
   setInputCode: Dispatch<SetStateAction<CodeInputState>>
-  aiSettings: AISettingsState
+  aiSettings: AISettingsState,
+  onLineCountChange: (lineCount: number) => void
 }
 
 export type CodeInputState = {
@@ -98,7 +99,7 @@ export const NAMING_CONVENTION_OPTIONS = [
 
 export const ANALYSIS_CONFIG = {
   quality: {
-    report_title: "Quality check score",
+    report_title: "Quality check",
 
     parameters: [
       {
@@ -128,24 +129,101 @@ export const ANALYSIS_CONFIG = {
       {
         name: "readability",
         label: "Readability",
-        focus: "Documentation, clarity of expressions and conditions, and unexplained magic values; exclude naming-convention compliance, structural complexity, and code organization"
+        focus: "Documentation and clarity of the visible source code",
+        checks: [
+          {
+            id: "documentation",
+            title: "Documentation and comments",
+            weight: 1,
+            focus:
+              "Check whether non-obvious logic, assumptions, and business rules are explained without requiring unnecessary comments"
+          },
+          {
+            id: "expression_clarity",
+            title: "Expression clarity",
+            weight: 1,
+            focus:
+              "Check whether expressions, conditions, and data transformations are easy to understand"
+          },
+          {
+            id: "magic_values",
+            title: "Magic values",
+            weight: 1,
+            focus:
+              "Check for unexplained literals whose purpose or business meaning is unclear"
+          }
+        ]
       },
       {
         name: "complexity",
         label: "Complexity metrics",
-        focus: "Branch and loop count, nesting depth, and function or method size; exclude naming, documentation, conventions, and organization"
+        focus: "Control flow, nesting, and function or method size",
+        checks: [
+          {
+            id: "control_flow_complexity",
+            title: "Control-flow complexity",
+            weight: 1,
+            focus:
+              "Check whether branches and loops make the visible logic unnecessarily difficult to follow"
+          },
+          {
+            id: "nesting_depth",
+            title: "Nesting depth",
+            weight: 1,
+            focus:
+              "Check whether nested conditions, loops, or callbacks make the code difficult to understand"
+          },
+          {
+            id: "function_size",
+            title: "Function size",
+            weight: 1,
+            focus:
+              "Check whether functions or methods contain too much logic or too many responsibilities"
+          }
+        ]
       },
       {
         name: "best_practices",
         label: "Best-practice checks",
-        focus: "Selected naming-convention compliance, selected organization style, error handling, duplication, and language-specific idioms; exclude readability and complexity findings"
+        focus: "Naming, organization, error handling, duplication, and language idioms",
+        checks: [
+          {
+            id: "naming_conventions",
+            title: "Naming conventions",
+            weight: 1,
+            focus:
+              "Check identifiers against the selected naming convention and the detected language"
+          },
+          {
+            id: "code_organization",
+            title: "Code organization",
+            weight: 1,
+            focus:
+              "Check the visible structure against the selected code-organization preference"
+          },
+          {
+            id: "error_handling",
+            title: "Error handling",
+            weight: 1,
+            focus:
+              "Check whether visible failure paths are handled clearly and appropriately"
+          },
+          {
+            id: "duplication_and_idioms",
+            title: "Duplication and language idioms",
+            weight: 1,
+            focus:
+              "Check for duplicated logic and missed language-specific practices"
+          }
+        ]
       }
     ],
 
     prompt_rules: [
       "Apply the selected strictness level when deciding which problems are important enough to report",
       "Apply the selected naming convention only where it is valid for the detected language",
-      "Evaluate organization against the selected code organization preference"
+      "Evaluate organization against the selected code organization preference",
+      "Always include one readability check for documentation and inline comments; require comments only where non-obvious logic, business rules, or assumptions need explanation"
     ],
 
     sources: [
@@ -208,12 +286,65 @@ export const ANALYSIS_CONFIG = {
       {
         name: "vulnerabilities",
         label: "Vulnerability report",
-        focus: "Identify the vulnerable operation, source-to-sink path, affected lines, and CWE when justified; do not rate overall risk or repeat remediation details"
+        focus: "Visible vulnerability categories and their supporting source-code evidence",
+        checks: [
+          {
+            id: "input_injection_safety",
+            title: "Input and injection safety",
+            weight: 1,
+            focus:
+              "Check visible input paths, parsing, validation, escaping, and dangerous source-to-sink flows"
+          },
+          {
+            id: "authentication_access_control",
+            title: "Authentication and access control",
+            weight: 1,
+            focus:
+              "Check visible authentication, authorization, ownership, and permission enforcement"
+          },
+          {
+            id: "secrets_data_exposure",
+            title: "Secrets and data exposure",
+            weight: 1,
+            focus:
+              "Check for visible secrets, unsafe logging, sensitive-data exposure, and insecure cryptographic handling"
+          },
+          {
+            id: "resource_configuration_safety",
+            title: "Resource and configuration safety",
+            weight: 1,
+            focus:
+              "Check visible resource limits, concurrency behavior, dependency use, and security-sensitive configuration"
+          }
+        ]
       },
       {
         name: "risk",
         label: "Risk assessment",
-        focus: "Assess exploitability, visible impact, severity, and uncertainty for the identified vulnerabilities; do not introduce new vulnerabilities or repeat their source-code evidence"
+        focus: "Exploitability, impact, and visible security-control coverage",
+        checks: [
+          {
+            id: "exploitability",
+            title: "Exploitability",
+            weight: 1,
+            focus:
+              "Check whether visible data and control flow make an identified weakness practically reachable"
+          },
+          {
+            id: "security_impact",
+            title: "Security impact",
+            weight: 1,
+            focus:
+              "Check the visible confidentiality, integrity, or availability impact of confirmed issues"
+          },
+          {
+            id: "security_control_coverage",
+            title: "Security-control coverage",
+            weight: 1,
+            focus:
+              "Check whether visible security controls cover the relevant operations without inventing unavailable context"
+          }
+        ]
       }
     ],
 
@@ -290,12 +421,58 @@ export const ANALYSIS_CONFIG = {
       {
         name: "bottlenecks",
         label: "Bottleneck analysis",
-        focus: "Identify the exact expensive operation and affected lines, such as repeated scans, nested iteration, repeated I/O, unnecessary allocation, blocking work, or excessive rendering; do not estimate overall impact or repeat optimization details"
+        focus: "Visible operations that can create unnecessary processing or I/O cost",
+        checks: [
+          {
+            id: "algorithmic_efficiency",
+            title: "Algorithmic efficiency",
+            weight: 1,
+            focus:
+              "Check visible algorithms, scans, searches, sorting, and nested iteration for avoidable cost"
+          },
+          {
+            id: "repeated_work_allocations",
+            title: "Repeated work and allocations",
+            weight: 1,
+            focus:
+              "Check for repeated calculations, repeated transformations, and avoidable allocations"
+          },
+          {
+            id: "io_blocking_operations",
+            title: "I/O and blocking operations",
+            weight: 1,
+            focus:
+              "Check visible file, network, database, rendering, and blocking operations"
+          }
+        ]
       },
       {
         name: "impact",
         label: "Performance impact",
-        focus: "Describe algorithmic growth and the affected resource under the selected constraint, using Big-O or qualitative impact only; do not identify new bottlenecks, prescribe optimizations, or invent measurements"
+        focus: "Visible time, memory, resource, and scalability impact",
+        checks: [
+          {
+            id: "time_complexity_impact",
+            title: "Time-complexity impact",
+            weight: 1,
+            focus:
+              "Assess the supported time-complexity impact without inventing runtime measurements"
+          },
+          {
+            id: "memory_resource_impact",
+            title: "Memory and resource impact",
+            weight: 1,
+            focus:
+              "Assess visible memory, allocation, connection, handle, or resource-lifetime impact"
+          },
+          {
+            id: "scalability_impact",
+            title: "Scalability impact",
+            weight: 1,
+            focus:
+              "Assess how visible work grows with input size, users, requests, or data volume"
+          }
+        ]
       }
     ],
 
@@ -361,34 +538,114 @@ export const ANALYSIS_CONFIG = {
       {
         name: "structure",
         label: "Code structure",
-        focus: "Module, class, and function organization, cohesion, responsibility boundaries, and separation of concerns; exclude naming, control-flow complexity, dependencies, and refactoring proposals"
+        focus: "Responsibility boundaries, cohesion, and visible organization",
+        checks: [
+          {
+            id: "responsibility_boundaries",
+            title: "Responsibility boundaries",
+            weight: 1,
+            focus:
+              "Check whether modules, classes, and functions have focused responsibilities"
+          },
+          {
+            id: "cohesion_organization",
+            title: "Cohesion and organization",
+            weight: 1,
+            focus:
+              "Check whether related logic is grouped clearly and unrelated logic is separated"
+          }
+        ]
       },
       {
         name: "naming",
         label: "Naming",
-        focus: "Semantic clarity and consistency of identifiers against the selected naming convention; exclude documentation, organization, and structural complexity"
+        focus: "Identifier clarity and naming consistency",
+        checks: [
+          {
+            id: "identifier_clarity",
+            title: "Identifier clarity",
+            weight: 1,
+            focus:
+              "Check whether visible identifiers clearly communicate their purpose"
+          },
+          {
+            id: "naming_consistency",
+            title: "Naming consistency",
+            weight: 1,
+            focus:
+              "Check visible identifiers against the selected naming convention and surrounding style"
+          }
+        ]
       },
       {
         name: "complexity",
         label: "Change complexity",
-        focus: "Scattered decisions, deeply coupled conditions, excessive change points, and logic that makes future modification risky; exclude naming, module organization, and dependency analysis"
+        focus: "Logic that increases the cost or risk of future changes",
+        checks: [
+          {
+            id: "change_complexity",
+            title: "Change complexity",
+            weight: 1,
+            focus:
+              "Check whether modifying visible behavior requires changes across too many branches or responsibilities"
+          },
+          {
+            id: "decision_scattering",
+            title: "Decision scattering",
+            weight: 1,
+            focus:
+              "Check whether related rules and decisions are duplicated or scattered across the code"
+          }
+        ]
       },
       {
         name: "dependencies",
         label: "Dependencies",
-        focus: "Visible imports, coupling, dependency direction, and unavailable dependency context within the selected analysis depth; exclude internal control flow and naming"
+        focus: "Visible dependency necessity, coupling, and direction",
+        checks: [
+          {
+            id: "dependency_necessity",
+            title: "Dependency necessity",
+            weight: 1,
+            focus:
+              "Check whether visible imports and dependencies are necessary and directly used"
+          },
+          {
+            id: "coupling_direction",
+            title: "Coupling and direction",
+            weight: 1,
+            focus:
+              "Check visible coupling and dependency direction within the selected analysis depth"
+          }
+        ]
       },
       {
         name: "technical_debt",
         label: "Technical debt",
-        focus: "Duplicated logic, dead or unreachable code, temporary workarounds, obsolete patterns, and deferred maintenance concerns; exclude findings already assigned to structure, naming, complexity, or dependencies"
+        focus: "Duplication, dead code, workarounds, and visible refactoring debt",
+        checks: [
+          {
+            id: "duplication_dead_code",
+            title: "Duplication and dead code",
+            weight: 1,
+            focus:
+              "Check for duplicated logic, unused paths, and unreachable or obsolete code"
+          },
+          {
+            id: "workarounds_refactoring_debt",
+            title: "Workarounds and refactoring debt",
+            weight: 1,
+            focus:
+              "Check for temporary workarounds, deferred maintenance, and unnecessarily fragile patterns"
+          }
+        ]
       }
     ],
 
     prompt_rules: [
       "Apply the selected complexity tolerance when deciding whether complexity requires work",
       "Do not infer dependencies that are not visible in the supplied code",
-      "Use unknown when the requested dependency depth requires unavailable files",
+      "Use review only when the selected dependency depth genuinely requires unavailable project files; do not request project-level context when Direct dependencies can be assessed from the visible imports",
       "Before passing code structure, verify that the class does not combine unrelated responsibilities",
       "Do not call checks redundant unless two visible checks enforce the same condition",
       "Do not repeat the same finding in complexity and technical debt",
@@ -431,6 +688,7 @@ export type AISettingsState = {
 export type AISettingsProps = {
   aiSettings: AISettingsState
   setAISettings: Dispatch<SetStateAction<AISettingsState>>
+  onTokensCustomized: () => void
 }
 
 // ********** Generate Analysis **********

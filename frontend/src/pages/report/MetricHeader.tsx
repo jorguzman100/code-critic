@@ -1,18 +1,28 @@
 export const MetricHeader = ({ label, focus, score }) => {
     return (
-        <header className="metric-heading">
-            <strong className="help-term" tabIndex={0} data-help={focus} >
-                {label}
-            </strong>
+        <summary className="metric-heading">
+            {/* Keep the score on the left, matching the Overall layout. */}
             <span className="metric-value">
-                {score.applicable === 0 ? ('Needs review') : (
-                    <>
-                        {score.passed} / {score.applicable}
-                        {" · "}
-                        {score.percentage}%
-                    </>
-                )}
+                {score.scored === 0
+                    ? "Manual"
+                    : `${score.percentage}%`
+                }
             </span>
-        </header>
+
+            <span className="metric-heading__title">
+                <strong
+                    className="help-term"
+                    tabIndex={0}
+                    data-help={focus}
+                >
+                    {label}
+                </strong>
+
+                <small>
+                    {score.passed} passed ·{" "}
+                    {score.failed} failed
+                </small>
+            </span>
+        </summary>
     )
 }

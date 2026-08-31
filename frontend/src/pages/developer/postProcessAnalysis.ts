@@ -5,7 +5,6 @@ const VALID_STATUSES = [
     "needs_work",
     "confirmed_issue",
     "review",
-    "unknown",
     "not_applicable"
 ]
 
@@ -29,7 +28,6 @@ const ACTION_STATUSES = [
     "needs_work",
     "confirmed_issue",
     "review",
-    "unknown"
 ]
 
 // Parse, validate, clean and prepare one AI response for the report
@@ -100,8 +98,8 @@ export const postProcessAnalysis = (
     // Track exact duplicate findings
     const seenChecks = new Set()
 
-    // Maintainability metrics should not repeat one actionable evidence range
-    const maintainabilityEvidence = new Set()
+    // Actionable evidence range should not be reused as another finding
+    const usedEvidenceRanges = new Set()
     const parsedMetrics = parsedAnalysis?.metrics
 
     // Validate the top-level report fields
@@ -114,6 +112,13 @@ export const postProcessAnalysis = (
         !parsedAnalysis.summary.trim()
     ) {
         validationIssues.push("Summary is missing")
+    }
+
+    if (
+        typeof parsedAnalysis?.code_purpose !== "string" ||
+        !parsedAnalysis.code_purpose.trim()
+    ) {
+        validationIssues.push("Code purpose is missing")
     }
 
     if (
@@ -132,6 +137,20 @@ export const postProcessAnalysis = (
             validationIssues.push(`${metric.label} is missing`)
             return
         }
+
+        config.metrics
+            .find(configMetric => configMetric.name === metric.name)
+            ?.checks.forEach((audit, index) => {
+                const returnedCheck = checks[index]
+
+                if (
+                    returnedCheck?.audit_id !== audit.id
+                ) {
+                    validationIssues.push(
+                        `${metric.label} must return ${audit.title} at position ${index + 1}`
+                    )
+                }
+            })
 
         checks.forEach((check, index) => {
             const checkLabel = `${metric.label} check ${index + 1}`
@@ -158,7 +177,7 @@ export const postProcessAnalysis = (
                 check.status === "needs_work"
             ) {
                 validationIssues.push(
-                    `${checkLabel} must use confirmed_issue, review, unknown, pass, or not_applicable`
+                    `${checkLabel} must use confirmed_issue, review, pass, or not_applicable`
                 )
             }
 
@@ -260,9 +279,7 @@ export const postProcessAnalysis = (
                 seenChecks.add(duplicateKey)
             }
 
-            // Maintainability dimensions should not reuse one actionable finding
             if (
-                analysisType === "maintainability" &&
                 ACTION_STATUSES.includes(check.status) &&
                 lineStartIsValid &&
                 Number.isInteger(lastLine)
@@ -273,12 +290,12 @@ export const postProcessAnalysis = (
                     lastLine
                 ].join("|")
 
-                if (maintainabilityEvidence.has(evidenceKey)) {
+                if (usedEvidenceRanges.has(evidenceKey)) {
                     validationIssues.push(
-                        `${checkLabel} repeats evidence from another maintainability finding`
+                        `${checkLabel} repeats an evidence range used by another finding`
                     )
                 } else {
-                    maintainabilityEvidence.add(evidenceKey)
+                    usedEvidenceRanges.add(evidenceKey)
                 }
             }
 
@@ -342,40 +359,71 @@ export const postProcessAnalysis = (
 
     const metrics = {}
 
-    // Keep metric sections in the order defined by ANALYSIS_CONFIG
+    // Keep metric sections and fixed audits in application-defined order
     config.metrics.forEach(metric => {
-        const checks = Array.isArray(parsedMetrics?.[metric.name])
-            ? parsedMetrics[metric.name]
-            : []
+        const returnedChecks =
+            Array.isArray(parsedMetrics?.[metric.name])
+                ? parsedMetrics[metric.name]
+                : []
 
-        metrics[metric.name] = checks
-            .filter(check => check && typeof check === "object")
-            .map(check => ({
-                title: cleanText(check.title),
-                status: VALID_STATUSES.includes(check.status)
-                    ? check.status
-                    : "unknown",
-                severity: VALID_SEVERITIES.includes(check.severity)
-                    ? check.severity
-                    : "none",
-                code_section: cleanText(check.code_section),
-                line_start: Number.isInteger(check.line_start)
-                    ? check.line_start
-                    : null,
-                // Preserve the complete validated evidence range returned by the AI
-                line_end: Number.isInteger(check.line_end)
-                    ? check.line_end
-                    : null,
-                explanation: cleanText(check.explanation),
-                action: check.action === null
-                    ? null
-                    : cleanText(check.action) || null
-            }))
+        metrics[metric.name] = metric.checks.map(
+            (audit, index) => {
+                const returnedCheck =
+                    returnedChecks[index] ?? {}
+
+                return {
+                    // These values belong to the application, not the AI.
+                    audit_id: audit.id,
+                    title: audit.title,
+                    weight: audit.weight,
+                    is_other_relevant: false,
+
+                    status: VALID_STATUSES.includes(
+                        returnedCheck.status
+                    )
+                        ? returnedCheck.status
+                        : "review",
+
+                    severity: VALID_SEVERITIES.includes(
+                        returnedCheck.severity
+                    )
+                        ? returnedCheck.severity
+                        : "none",
+
+                    code_section: cleanText(
+                        returnedCheck.code_section
+                    ),
+
+                    line_start: Number.isInteger(
+                        returnedCheck.line_start
+                    )
+                        ? returnedCheck.line_start
+                        : null,
+
+                    line_end: Number.isInteger(
+                        returnedCheck.line_end
+                    )
+                        ? returnedCheck.line_end
+                        : null,
+
+                    explanation: cleanText(
+                        returnedCheck.explanation
+                    ),
+
+                    action: returnedCheck.action === null
+                        ? null
+                        : cleanText(
+                            returnedCheck.action
+                        ) || null
+                }
+            }
+        )
     })
 
     const analysis = {
         analysis_type: analysisType,
         summary: cleanText(parsedAnalysis.summary),
+        code_purpose: cleanText(parsedAnalysis.code_purpose),
         metrics
     }
 

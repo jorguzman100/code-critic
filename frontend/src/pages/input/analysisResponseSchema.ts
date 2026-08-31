@@ -1,6 +1,12 @@
 import { ANALYSIS_CONFIG } from "../../types"
 
 const CHECK_FIELDS = {
+  audit_id: {
+    type: "string",
+    minLength: 1,
+    maxLength: 60
+  },
+
   title: {
     type: "string",
     minLength: 2,
@@ -14,7 +20,6 @@ const CHECK_FIELDS = {
       "needs_work",
       "confirmed_issue",
       "review",
-      "unknown",
       "not_applicable"
     ]
   },
@@ -64,11 +69,15 @@ export const createAnalysisResponseSchema = (analysisType) => {
   )
 
   const metricProperties = Object.fromEntries(
-    metricNames.map((name) => [
-      name,
+    ANALYSIS_CONFIG[analysisType].metrics.map(metric => [
+      metric.name,
       {
         type: "array",
-        minItems: 1,
+
+        // Every run must return exactly the configured audits.
+        minItems: metric.checks.length,
+        maxItems: metric.checks.length,
+
         items: CHECK_SCHEMA
       }
     ])
@@ -90,6 +99,12 @@ export const createAnalysisResponseSchema = (analysisType) => {
         maxLength: 400
       },
 
+      code_purpose: {
+        type: "string",
+        minLength: 1,
+        maxLength: 240
+      },
+
       metrics: {
         type: "object",
         additionalProperties: false,
@@ -101,6 +116,7 @@ export const createAnalysisResponseSchema = (analysisType) => {
     required: [
       "analysis_type",
       "summary",
+      "code_purpose",
       "metrics"
     ]
   }

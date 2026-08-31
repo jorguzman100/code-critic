@@ -1476,6 +1476,59 @@ export const detectCodeLanguage = (
     };
 };
 
+
+// Check for incomplete input code
+const hasBalancedDelimiters = (code: string): boolean => {
+    const structuralCode = code
+        // Ignore quoted strings and template strings.
+        .replace(
+            /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/gs,
+            "",
+        )
+        // Ignore common block and line comments.
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/<!--[\s\S]*?-->/g, "")
+        .replace(/\/\/.*$|#.*$|--\s.*$/gm, "");
+
+    const expectedClosingCharacter: Record<string, string> = {
+        "(": ")",
+        "[": "]",
+        "{": "}",
+    };
+
+    const openingCharacters = Object.keys(
+        expectedClosingCharacter,
+    );
+
+    const closingCharacters = Object.values(
+        expectedClosingCharacter,
+    );
+
+    const stack: string[] = [];
+
+    for (const character of structuralCode) {
+        if (openingCharacters.includes(character)) {
+            stack.push(character);
+            continue;
+        }
+
+        if (!closingCharacters.includes(character)) {
+            continue;
+        }
+
+        const lastOpeningCharacter = stack.pop();
+
+        if (
+            !lastOpeningCharacter ||
+            expectedClosingCharacter[lastOpeningCharacter] !== character
+        ) {
+            return false;
+        }
+    }
+
+    return stack.length === 0;
+};
+
 export const validateCodeInput = (
     code: string,
     fileName = "",
@@ -1488,100 +1541,110 @@ export const validateCodeInput = (
         .replace(/\n+$/, "")
 
     const lineCount = normalizedCode
-    ?normalizedCode.split("\n").length
-    : 0
+        ? normalizedCode.split("\n").length
+        : 0
 
-if (!trimmedCode) {
-    return {
-        valid: false,
-        reason: "Enter or upload source code",
-        language: "unknown",
-        confidence: "low",
-        score: 0,
-        lineCount,
-    };
-}
-
-const detection =
-    detectCodeLanguage(code, fileName);
-
-// The project requires between 100 and 500 lines
-if (lineCount < CODE_INPUT_LIMITS.minimum) {
-    return {
-        valid: false,
-        reason:
-            "Code must contain at least 100 lines",
-        ...detection,
-        lineCount,
-    };
-}
-
-if (lineCount > CODE_INPUT_LIMITS.maximum) {
-    return {
-        valid: false,
-        reason:
-            "Code cannot contain more than 500 lines",
-        ...detection,
-        lineCount,
-    };
-}
-
-if (detection.language === "unknown") {
-    return {
-        valid: false,
-        reason:
-            "The text does not look like supported source code",
-        ...detection,
-        lineCount,
-    };
-}
-
-// JSON has a reliable built-in syntax validator
-if (detection.language === "json") {
-    try {
-        JSON.parse(trimmedCode);
-    } catch {
+    if (!trimmedCode) {
         return {
             valid: false,
-            reason: "The JSON syntax is invalid",
+            reason: "Enter or upload source code",
+            language: "unknown",
+            confidence: "low",
+            score: 0,
+            lineCount,
+        };
+    }
+
+    const detection =
+        detectCodeLanguage(code, fileName);
+
+    // The project requires between 100 and 500 lines
+    if (lineCount < CODE_INPUT_LIMITS.minimum) {
+        return {
+            valid: false,
+            reason:
+                "Code must contain at least 100 lines",
             ...detection,
             lineCount,
         };
     }
-}
 
-const nonEmptyLines = code
-    .split(/\r?\n/)
-    .filter((line) => line.trim());
+    if (lineCount > CODE_INPUT_LIMITS.maximum) {
+        return {
+            valid: false,
+            reason:
+                "Code cannot contain more than 500 lines",
+            ...detection,
+            lineCount,
+        };
+    }
 
-// Recognize common syntax across the supported languages
-const codeLikeLinePattern =
-    /[{}()[\];=]|^\s*#!|^\s*<\?(?:php)?|^\s*<\/?[a-z][^>]*>|^\s*(?:def|class|function|func|fn|sub|procedure|program|module|namespace|package|const|let|var|val|dim|import|from|using|use|with|public|private|interface|type|struct|trait|impl|if|elif|elseif|else|for|while|match|case|select|insert|update|delete|create|return|try|catch|begin|end|local|param|extends|signal|IDENTIFICATION\s+DIVISION|DATA\s+DIVISION|PROCEDURE\s+DIVISION)\b|^\s*(?:[.#][\w-]+|:root)\s*\{/i;
+    if (detection.language === "unknown") {
+        return {
+            valid: false,
+            reason:
+                "The text does not look like supported source code",
+            ...detection,
+            lineCount,
+        };
+    }
 
-const codeLikeLines =
-    nonEmptyLines.filter((line) =>
-        codeLikeLinePattern.test(line),
-    ).length;
+    // JSON has a reliable built-in syntax validator
+    if (detection.language === "json") {
+        try {
+            JSON.parse(trimmedCode);
+        } catch {
+            return {
+                valid: false,
+                reason: "The JSON syntax is invalid",
+                ...detection,
+                lineCount,
+            };
+        }
+    }
 
-const minimumCodeLines = Math.max(
-    3,
-    Math.ceil(nonEmptyLines.length * 0.1),
-);
+    if (!hasBalancedDelimiters(code)) {
+        return {
+            valid: false,
+            reason:
+                "The code appears incomplete because a bracket, brace, or parenthesis is not closed",
+            ...detection,
+            lineCount,
+        };
+    }
 
-if (codeLikeLines < minimumCodeLines) {
+    const nonEmptyLines = code
+        .split(/\r?\n/)
+        .filter((line) => line.trim());
+
+    // Recognize common syntax across the supported languages
+    const codeLikeLinePattern =
+        /[{}()[\];=]|^\s*#!|^\s*<\?(?:php)?|^\s*<\/?[a-z][^>]*>|^\s*(?:def|class|function|func|fn|sub|procedure|program|module|namespace|package|const|let|var|val|dim|import|from|using|use|with|public|private|interface|type|struct|trait|impl|if|elif|elseif|else|for|while|match|case|select|insert|update|delete|create|return|try|catch|begin|end|local|param|extends|signal|IDENTIFICATION\s+DIVISION|DATA\s+DIVISION|PROCEDURE\s+DIVISION)\b|^\s*(?:[.#][\w-]+|:root)\s*\{/i;
+
+    const codeLikeLines =
+        nonEmptyLines.filter((line) =>
+            codeLikeLinePattern.test(line),
+        ).length;
+
+    const minimumCodeLines = Math.max(
+        3,
+        Math.ceil(nonEmptyLines.length * 0.1),
+    );
+
+    if (codeLikeLines < minimumCodeLines) {
+        return {
+            valid: false,
+            reason:
+                "The input contains too little recognizable code",
+            ...detection,
+            lineCount,
+        };
+    }
+
     return {
-        valid: false,
-        reason:
-            "The input contains too little recognizable code",
+        valid: true,
+        reason: "Ready for analysis",
         ...detection,
         lineCount,
     };
-}
-
-return {
-    valid: true,
-    reason: "Valid code input",
-    ...detection,
-    lineCount,
-};
 };

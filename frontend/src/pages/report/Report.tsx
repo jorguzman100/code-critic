@@ -7,42 +7,86 @@ import { Overall } from "./Overall"
 
 const LONG_EXCERPT_LINES = 30
 
-const calculateScore = (checks) => {
-    const scoreableChecks = checks.filter((check) =>
-        check.status === "pass" ||
-        check.status === "needs_work" ||
-        check.status === "confirmed_issue"
+const calculateScore = checks => {
+    // Other relevant findings are informative only.
+    const fixedChecks = checks.filter(
+        check => !check.is_other_relevant
     )
 
-    const passed = scoreableChecks.filter(
-        (check) => check.status === "pass"
+    // Manual and N/A audits do not affect the score.
+    const scoredChecks = fixedChecks.filter(
+        check =>
+            check.status === "pass" ||
+            check.status === "needs_work" ||
+            check.status === "confirmed_issue"
+    )
+
+    const availablePoints = scoredChecks.reduce(
+        (total, check) =>
+            total + check.weight,
+        0
+    )
+
+    const earnedPoints = scoredChecks.reduce(
+        (total, check) =>
+            total +
+            (
+                check.status === "pass"
+                    ? check.weight
+                    : 0
+            ),
+        0
+    )
+
+    const percentage = availablePoints === 0
+        ? 0
+        : Math.round(
+            (earnedPoints / availablePoints) * 100
+        )
+
+    const passed = fixedChecks.filter(
+        check => check.status === "pass"
     ).length
 
-    const applicable = scoreableChecks.length
+    const failed = fixedChecks.filter(
+        check =>
+            check.status === "needs_work" ||
+            check.status === "confirmed_issue"
+    ).length
 
-    const percentage = applicable === 0
-        ? 0
-        : Math.round((passed / applicable) * 100)
+    const manual = fixedChecks.filter(
+        check => check.status === "review"
+    ).length
 
+    const notApplicable = fixedChecks.filter(
+        check =>
+            check.status === "not_applicable"
+    ).length
+
+    // Lighthouse-style score colors.
     let tone = "bad"
 
-    if (percentage >= 60) {
+    if (percentage >= 50) {
         tone = "warn"
     }
 
-    if (percentage === 100) {
+    if (percentage >= 90) {
         tone = "good"
     }
 
-    if (applicable === 0) {
-        tone = "warn"
+    if (availablePoints === 0) {
+        tone = "neutral"
     }
 
     return {
-        passed,
-        applicable,
         percentage,
-        tone
+        tone,
+        passed,
+        failed,
+        manual,
+        notApplicable,
+        scored: scoredChecks.length,
+        total: fixedChecks.length
     }
 }
 
@@ -116,6 +160,12 @@ export const Report = ({ normalizedInput, aiAnalysisResponse, hasPostProcessingI
         analysisType: aiAnalysisResponse.analysis_type,
         title: config.report_title,
         summary: aiAnalysisResponse.summary,
+        codePurpose: aiAnalysisResponse.code_purpose,
+        codeMetadata: {
+            fileName: normalizedInput.code.file_name || 'Pasted code',
+            language: normalizedInput.code.language,
+            lineCount: normalizedInput.code.line_count
+        },
         score: overallScore,
         parameters,
         references: config.sources,

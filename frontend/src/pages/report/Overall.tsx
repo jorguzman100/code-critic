@@ -1,56 +1,135 @@
-export const Overall = ({ normalizedInput, aiAnalysisResponse, config, score }) => {
-
+export const Overall = ({
+    normalizedInput,
+    aiAnalysisResponse,
+    config,
+    score
+}) => {
     return (
-        <article className={`overall-card overall-card--${score.tone}`}>
-            <span className="overall-score">
-                <strong>{score.applicable === 0 ? '-' : score.percentage}</strong>
-                <small>{score.applicable === 0
-                    ? 'Needs review' : `${score.passed} / ${score.applicable}`
-                }</small>
-            </span>
-            <div className="overall-copy">
-                <div className="report-title-row">
-                    <div>
-                        <strong>{config.report_title}</strong>
-                        <p>{aiAnalysisResponse.summary}</p>
-                    </div>
+        <article
+            className={
+                `overall-card overall-card--${score.tone}`
+            }
+        >
+            <div className="overall-heading">
+                <span className="overall-score">
+                    <strong>
+                        {score.scored === 0
+                            ? "—"
+                            : `${score.percentage}%`
+                        }
+                    </strong>
+                    <small>Score</small>
+                </span>
+
+                <div className="overall-title">
+                    <strong>{config.report_title}</strong>
+                    <p>{aiAnalysisResponse.summary}</p>
                 </div>
-                <div className="report-group">
+            </div>
+
+            <div className="overall-information">
+                <section className="overall-section overall-section--wide">
                     <small className="report-group-label">
-                        Parameters
+                        Code overview
                     </small>
+
+                    <p>{aiAnalysisResponse.code_purpose}</p>
+
+                    <div className="report-meta">
+                        <span>
+                            File/source: {
+                                normalizedInput.code.file_name ||
+                                "Pasted code"
+                            }
+                        </span>
+                        <span>
+                            Language: {
+                                normalizedInput.code.language
+                            }
+                        </span>
+                        <span>
+                            Lines: {
+                                normalizedInput.code.line_count
+                            }
+                        </span>
+                    </div>
+                </section>
+
+                <section className="overall-section">
+                    <small className="report-group-label">
+                        Audit results
+                    </small>
+
+                    <div className="report-meta">
+                        <span>{score.passed} passed</span>
+                        <span>{score.failed} failed</span>
+
+                        {score.manual > 0 && (
+                            <span>
+                                {score.manual} manual
+                            </span>
+                        )}
+
+                        {score.notApplicable > 0 && (
+                            <span>
+                                {score.notApplicable} N/A
+                            </span>
+                        )}
+
+                        <span>
+                            {score.scored} of {score.total} scored
+                        </span>
+                    </div>
+                </section>
+
+                <section className="overall-section">
+                    <small className="report-group-label">
+                        Selected analysis parameters
+                    </small>
+
                     <div className="report-meta">
                         {config.parameters.map(field => {
-                            const selectedValue = normalizedInput.parameters[field.name]
-                            if (!selectedValue) return null
+                            const value =
+                                normalizedInput.parameters[
+                                field.name
+                                ]
+
+                            if (!value) return null
 
                             return (
                                 <span key={field.name}>
-                                    {field.label}: {selectedValue}
+                                    {field.label}: {value}
                                 </span>
                             )
                         })}
                     </div>
-                </div>
-                <div className="report-group">
+                </section>
+
+                <section className="overall-section overall-section--wide">
                     <small className="report-group-label">
                         Useful references
                     </small>
-                    <div className="report-references">
-                        {config.sources.map((source, index) => (
-                            <a
-                                key={source.url}
-                                className={index === 0 ? "reference-primary" : undefined}
-                                href={source.url}
-                                target="_blank"
-                                rel="noreferrer"
-                            >
-                                {source.label}
-                            </a>
 
-                        ))}
+                    <div className="report-references">
+                        {config.sources.map(
+                            (source, index) => (
+                                <a
+                                    key={source.url}
+                                    className={
+                                        index === 0
+                                            ? "reference-primary"
+                                            : undefined
+                                    }
+                                    href={source.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    {source.label}
+                                </a>
+                            )
+                        )}
                     </div>
-                </div>
+                </section>
             </div>
         </article>
     )

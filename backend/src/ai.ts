@@ -86,7 +86,7 @@ const generateWithOpenAI = async (
                 top_p: request.generation_params.top_p,
                 max_output_tokens: request.generation_params.max_tokens,
 
-                // GPT-5.2 supports sampling controls with reasoning disabled
+                // GPT-5.6 supports sampling controls when reasoning is disabled
                 reasoning: {
                     effort: "none"
                 },

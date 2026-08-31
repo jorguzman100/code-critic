@@ -5,7 +5,7 @@ import { CODE_INPUT_LIMITS, getLanguageLabel } from "./languages"
 import { useState } from "react"
 
 
-export const CodeInput = ({ inputCode, setInputCode, aiSettings }: CodeInputProps) => {
+export const CodeInput = ({ inputCode, setInputCode, aiSettings, onLineCountChange }: CodeInputProps) => {
     const [generationError, setGenerationError] = useState('')
     const hasCode = inputCode.code.split('\n').length > 1
 
@@ -56,6 +56,8 @@ export const CodeInput = ({ inputCode, setInputCode, aiSettings }: CodeInputProp
         }
 
         const result = validateCodeInput(code, selectedFile?.name ?? '')
+        // Sync the tokens
+        onLineCountChange(result.lineCount)
 
         setInputCode((previous) => ({
             ...previous,
@@ -64,7 +66,7 @@ export const CodeInput = ({ inputCode, setInputCode, aiSettings }: CodeInputProp
                 ? 'No language detected'
                 : getLanguageLabel(result.language),
             lines: result.lineCount,
-            valid: result.valid ? 'Valid' : result.reason,
+            valid: result.valid ? 'Ready' : result.reason,
             code
         }))
     }
@@ -92,7 +94,7 @@ export const CodeInput = ({ inputCode, setInputCode, aiSettings }: CodeInputProp
                         <span>{inputCode.language}</span>
                         <span>{inputCode.lines} lines</span>
                         <span
-                            className={`tag tag--${inputCode.valid === 'Valid' ? 'ok' : 'warn'}`}>
+                            className={`tag tag--${inputCode.valid === 'Ready' ? 'ok' : 'warn'}`}>
                             {inputCode.valid}
                         </span>
                     </span>
