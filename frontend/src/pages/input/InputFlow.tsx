@@ -4,6 +4,7 @@ import { CodeInput } from "./CodeInput"
 import { AnalysisType } from "./AnalysisType"
 import { AnalysisParameters } from "./AnalysisParameters"
 import { AISettings } from "./AISettings"
+import { ApiErrorMessage } from "../../components/ApiErrorMessage"
 
 
 // Suggest a token limit based on the submitted code length
@@ -49,7 +50,7 @@ export const InputFlow = ({
     const [tokensCustomized, setTokensCustomized] = useState(false)
 
 
-    // Update UI's tokens value when new code is processed / user selection
+    // Suggest an output size until the user chooses a token value
     const handleCodeLineCountChange = (lineCount: number) => {
         if (tokensCustomized) {
             return
@@ -70,6 +71,7 @@ export const InputFlow = ({
         })
     }
 
+    // Require valid code and every selected analysis parameter
     const validateInput = () => {
         const selectedParameterCount =
             Object.values(analysis.parameters).filter(Boolean).length
@@ -81,6 +83,7 @@ export const InputFlow = ({
         return inputCode.valid === 'Ready' && parametersReady
     }
 
+    // Convert form state into the shared prompt and API request shape
     const normalizeInput = (): NormalizedAnalysisInput => {
         return {
             "analysis_type": analysis.type,
@@ -106,7 +109,7 @@ export const InputFlow = ({
             const result = await onRunAnalysis(normalizeInput())
             onAnalysisComplete(result)
         } catch {
-            // App already provides the related user-facing error message
+            // App keeps the structured error visible after the request stops
         }
     }
 
@@ -127,9 +130,7 @@ export const InputFlow = ({
                 onTokensCustomized={() => setTokensCustomized(true)}
             />
             {analysisError && (
-                <p className="analysis-error" role="alert">
-                    {analysisError}
-                </p>
+                <ApiErrorMessage error={analysisError} />
             )}
             {isAnalyzing && (
                 <p className="analysis-progress" role="status">

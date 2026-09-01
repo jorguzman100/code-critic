@@ -1,6 +1,10 @@
-// I used AI to create this code 
-// since knowing all the paterns to identify each programming language is out of our capabilities 
-// and it is not the core of this project.
+// This functionality was built with AI 
+// because I did not know all the code languages patterns
+// and the corresponding regex complexity
+
+
+// Detect languages from file extensions and common syntax patterns
+// Weighted signals allow prose and unsupported input to remain unknown
 
 import type { CodeValidation, LanguageDefinition, LanguageDetection } from "../../types";
 import { CODE_INPUT_LIMITS, SUPPORTED_LANGUAGES, type DetectableLanguage } from "./languages";
@@ -1477,15 +1481,15 @@ export const detectCodeLanguage = (
 };
 
 
-// Check for incomplete input code
+// Check whether brackets, braces, and parentheses close correctly
 const hasBalancedDelimiters = (code: string): boolean => {
     const structuralCode = code
-        // Ignore quoted strings and template strings.
+        // Ignore quoted strings and template strings
         .replace(
             /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/gs,
             "",
         )
-        // Ignore common block and line comments.
+        // Ignore common block and line comments
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/<!--[\s\S]*?-->/g, "")
         .replace(/\/\/.*$|#.*$|--\s.*$/gm, "");

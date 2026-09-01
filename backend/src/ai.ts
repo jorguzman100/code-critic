@@ -1,12 +1,20 @@
-import type { AIRequest, AIResult, OllamaResponse, OpenAIResponse } from "./types.ts"
+import { AppError, type AppErrorCode } from "./errorHandling.ts"
+import type { AIRequest, AIResult, OpenAIResponse } from "./types.ts"
 
-// Read provider settings only on the backend
-const getProvider = () => {
-    const provider =
-        process.env.AI_PROVIDER?.toLowerCase() ?? "ollama"
+type AIProvider = "ollama" | "openai"
+
+// Check provider data before reading nested values
+const isObject = (value: unknown): value is Record<string, unknown> => {
+    return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+// Read provider settings from BE .env
+const getProvider = (): AIProvider => {
+    const provider = process.env.AI_PROVIDER?.trim().toLowerCase() ?? "ollama"
 
     if (provider !== "ollama" && provider !== "openai") {
-        throw new Error(
+        throw new AppError(
+            "AI_CONFIGURATION_INVALID",
             "AI_PROVIDER must be either ollama or openai"
         )
     }
@@ -14,49 +22,227 @@ const getProvider = () => {
     return provider
 }
 
-const getModel = (provider: "ollama" | "openai") => {
-    if (provider === "openai") {
-        return process.env.OPENAI_MODEL ?? "gpt-5.6-sol"
+const getModel = (provider: AIProvider) => {
+    const configuredModel = provider === "openai"
+        ? process.env.OPENAI_MODEL
+        : process.env.OLLAMA_MODEL
+
+    const defaultModel = provider === "openai"
+        ? "gpt-5.6-sol"
+        : "qwen2.5-coder:7b"
+
+    const model = configuredModel === undefined
+        ? defaultModel
+        : configuredModel.trim()
+
+    if (!model) {
+        throw new AppError(
+            "AI_CONFIGURATION_INVALID",
+            `${provider.toUpperCase()} model cannot be empty`
+        )
     }
 
-    return process.env.OLLAMA_MODEL ?? "qwen2.5-coder:7b"
+    return model
 }
 
+// Read the one timeout shared by BE and FE requests
 const getTimeout = () => {
-    return Number(process.env.AI_TIMEOUT_MS) || 60_000
+    const timeout = Number(process.env.AI_TIMEOUT_MS)
+
+    if (
+        !Number.isInteger(timeout) ||
+        timeout <= 0
+    ) {
+        throw new AppError(
+            "AI_CONFIGURATION_INVALID",
+            "AI_TIMEOUT_MS must be a positive integer in backend/.env"
+        )
+    }
+
+    return timeout
 }
 
-// Find the structured text returned by the OpenAI Responses API
-const extractOpenAIText = (
-    response: OpenAIResponse
-): string => {
-    for (const outputItem of response.output ?? []) {
-        for (const contentItem of outputItem.content ?? []) {
+const getOllamaBaseUrl = () => {
+    const value = process.env.OLLAMA_BASE_URL?.trim() || "http://127.0.0.1:11434"
+
+    try {
+        const url = new URL(value)
+
+        if (url.protocol !== "http:" && url.protocol !== "https:") {
+            throw new Error("Unsupported URL protocol")
+        }
+
+        return value.replace(/\/$/, "")
+    } catch {
+        throw new AppError(
+            "AI_CONFIGURATION_INVALID",
+            "OLLAMA_BASE_URL must be a valid HTTP or HTTPS URL"
+        )
+    }
+}
+
+// API reliability: convert network and timeout failures before they reach routes
+const sendProviderRequest = async (
+    url: string,
+    options: RequestInit
+): Promise<Response> => {
+    try {
+        return await fetch(url, {
+            ...options,
+            signal: AbortSignal.timeout(getTimeout())
+        })
+    } catch (error) {
+        if (
+            error instanceof Error &&
+            (error.name === "TimeoutError" || error.name === "AbortError")
+        ) {
+            throw new AppError(
+                "AI_REQUEST_TIMEOUT",
+                `${error.name}: ${error.message}`
+            )
+        }
+
+        const details = error instanceof Error
+            ? `${error.name}: ${error.message}`
+            : "Provider fetch failed with an unknown value"
+
+        throw new AppError("AI_SERVICE_UNAVAILABLE", details)
+    }
+}
+
+// API reliability: an HTTP success still needs readable JSON
+const readProviderJson = async (response: Response): Promise<unknown> => {
+    try {
+        return await response.json()
+    } catch (error) {
+        const details = error instanceof Error
+            ? `${error.name}: ${error.message}`
+            : "Provider response JSON parsing failed"
+
+        throw new AppError("AI_RESPONSE_NOT_JSON", details)
+    }
+}
+
+// Read only the provider error identifier - needed for safe classification
+const readProviderErrorCode = async (response: Response): Promise<string | undefined> => {
+    try {
+        const body = await response.json() as unknown
+
+        if (!isObject(body) || !isObject(body.error)) {
+            return undefined
+        }
+
+        return typeof body.error.code === "string"
+            ? body.error.code
+            : undefined
+    } catch {
+        return undefined
+    }
+}
+
+// Map both providers to the same public errors
+const getProviderHttpErrorCode = (
+    status: number,
+    providerCode?: string
+): AppErrorCode => {
+    if (
+        status === 402 ||
+        providerCode === "billing_not_active" ||
+        providerCode === "insufficient_quota"
+    ) {
+        return "AI_ACCOUNT_UNAVAILABLE"
+    }
+
+    if (status === 401 || status === 403) {
+        return "AI_AUTHENTICATION_FAILED"
+    }
+
+    if (status === 429) {
+        return "AI_RATE_LIMITED"
+    }
+
+    if (status === 408 || status === 504) {
+        return "AI_REQUEST_TIMEOUT"
+    }
+
+    if (status === 404) {
+        return "AI_CONFIGURATION_INVALID"
+    }
+
+    if (status >= 500) {
+        return "AI_SERVICE_UNAVAILABLE"
+    }
+
+    return "AI_REQUEST_REJECTED"
+}
+
+const throwProviderHttpError = async (response: Response): Promise<never> => {
+    const providerCode = await readProviderErrorCode(response)
+    const code = getProviderHttpErrorCode(response.status, providerCode)
+    const details = providerCode
+        ? `Provider HTTP ${response.status}, code ${providerCode}`
+        : `Provider HTTP ${response.status}`
+
+    throw new AppError(code, details)
+}
+
+// API reliability: validate the OpenAI response shape before extracting text
+const extractOpenAIText = (response: unknown): string => {
+    if (!isObject(response) || !Array.isArray(response.output)) {
+        throw new AppError(
+            "AI_RESPONSE_INVALID_SHAPE",
+            "OpenAI response.output is missing or is not an array"
+        )
+    }
+
+    let foundTextField = false
+
+    for (const outputItem of response.output) {
+        if (!isObject(outputItem) || !Array.isArray(outputItem.content)) {
+            continue
+        }
+
+        for (const contentItem of outputItem.content) {
             if (
+                isObject(contentItem) &&
                 contentItem.type === "output_text" &&
                 typeof contentItem.text === "string"
             ) {
-                return contentItem.text.trim()
+                foundTextField = true
+                const text = contentItem.text.trim()
+
+                if (text) {
+                    return text
+                }
             }
         }
     }
 
-    throw new Error("OpenAI returned an empty response")
+    if (foundTextField) {
+        throw new AppError("AI_RESPONSE_EMPTY")
+    }
+
+    throw new AppError(
+        "AI_RESPONSE_INVALID_SHAPE",
+        "OpenAI response contains no output_text field"
+    )
 }
 
+// Send request to OpenAI
 const generateWithOpenAI = async (
     request: AIRequest,
     model: string
 ): Promise<AIResult> => {
-    const apiKey = process.env.OPENAI_API_KEY
+    const apiKey = process.env.OPENAI_API_KEY?.trim()
 
     if (!apiKey) {
-        throw new Error(
-            "OpenAI is selected but OPENAI_API_KEY is missing"
+        throw new AppError(
+            "AI_CONFIGURATION_INVALID",
+            "OPENAI_API_KEY is missing"
         )
     }
 
-    // Structured output is optional for sample-code generation
+    // Structured output for sample-code generation
     const textSettings = request.response_schema
         ? {
             format: {
@@ -68,11 +254,10 @@ const generateWithOpenAI = async (
         }
         : undefined
 
-    const response = await fetch(
+    const response = await sendProviderRequest(
         "https://api.openai.com/v1/responses",
         {
             method: "POST",
-            signal: AbortSignal.timeout(getTimeout()),
             headers: {
                 "Content-Type": "application/json",
                 "Authorization": `Bearer ${apiKey}`
@@ -81,16 +266,13 @@ const generateWithOpenAI = async (
                 model,
                 instructions: request.system_prompt,
                 input: request.prompt,
-
                 temperature: request.generation_params.temperature,
                 top_p: request.generation_params.top_p,
                 max_output_tokens: request.generation_params.max_tokens,
-
                 // GPT-5.6 supports sampling controls when reasoning is disabled
                 reasoning: {
                     effort: "none"
                 },
-
                 // Analysis requests include the required JSON schema
                 text: textSettings
             })
@@ -98,43 +280,10 @@ const generateWithOpenAI = async (
     )
 
     if (!response.ok) {
-        // Read the provider error so common failures can be explained clearly
-        const providerError = await response
-            .json()
-            .catch(() => null)
-
-        // Keep the complete provider response in the backend terminal
-        console.error(
-            "OpenAI request failed",
-            providerError
-        )
-
-        const errorCode = providerError?.error?.code
-
-        if (errorCode === "billing_not_active") {
-            throw new Error(
-                "OpenAI API billing is not active. Check the API billing settings for the account connected to this key"
-            )
-        }
-
-        if (response.status === 401) {
-            throw new Error(
-                "The OpenAI API key is missing or invalid"
-            )
-        }
-
-        if (response.status === 429) {
-            throw new Error(
-                "OpenAI has reached an API rate or usage limit. Wait or check the API usage settings"
-            )
-        }
-
-        throw new Error(
-            "OpenAI could not complete the request"
-        )
+        await throwProviderHttpError(response)
     }
-    const responseBody =
-        await response.json() as OpenAIResponse
+
+    const responseBody = await readProviderJson(response) as OpenAIResponse
 
     return {
         content: extractOpenAIText(responseBody),
@@ -143,14 +292,11 @@ const generateWithOpenAI = async (
     }
 }
 
+// Send request through local Ollama
 const generateWithOllama = async (
     request: AIRequest,
     model: string
 ): Promise<AIResult> => {
-    const baseUrl =
-        process.env.OLLAMA_BASE_URL ??
-        "http://127.0.0.1:11434"
-
     const messages = []
 
     if (request.system_prompt) {
@@ -165,11 +311,10 @@ const generateWithOllama = async (
         content: request.prompt
     })
 
-    const response = await fetch(
-        `${baseUrl}/api/chat`,
+    const response = await sendProviderRequest(
+        `${getOllamaBaseUrl()}/api/chat`,
         {
             method: "POST",
-            signal: AbortSignal.timeout(getTimeout()),
             headers: {
                 "Content-Type": "application/json"
             },
@@ -181,36 +326,35 @@ const generateWithOllama = async (
                 format: request.response_schema,
                 options: {
                     num_ctx: 32768,
-                    num_predict:
-                        request.generation_params.max_tokens,
-                    temperature:
-                        request.generation_params.temperature,
-                    top_p:
-                        request.generation_params.top_p
+                    num_predict: request.generation_params.max_tokens,
+                    temperature: request.generation_params.temperature,
+                    top_p: request.generation_params.top_p
                 }
             })
         }
     )
 
     if (!response.ok) {
-        const providerError = await response.text()
+        await throwProviderHttpError(response)
+    }
 
-        // Keep technical provider details on the server
-        console.error("Ollama request failed", providerError)
+    const responseBody = await readProviderJson(response)
 
-        throw new Error(
-            "Ollama could not complete the request"
+    if (
+        !isObject(responseBody) ||
+        !isObject(responseBody.message) ||
+        typeof responseBody.message.content !== "string"
+    ) {
+        throw new AppError(
+            "AI_RESPONSE_INVALID_SHAPE",
+            "Ollama response.message.content is missing or is not a string"
         )
     }
 
-    const responseBody =
-        await response.json() as OllamaResponse
-
-    const content =
-        responseBody.message?.content?.trim()
+    const content = responseBody.message.content.trim()
 
     if (!content) {
-        throw new Error("Ollama returned an empty response")
+        throw new AppError("AI_RESPONSE_EMPTY")
     }
 
     return {
@@ -220,7 +364,7 @@ const generateWithOllama = async (
     }
 }
 
-// Select one provider from the backend environment
+// Get AI provider details from the BE .env
 export const generateAIResponse = async (
     request: AIRequest
 ): Promise<AIResult> => {
@@ -234,6 +378,7 @@ export const generateAIResponse = async (
     return generateWithOllama(request, model)
 }
 
+// Share non-secret BE settings with the FE
 export const getAISettings = () => {
     const provider = getProvider()
 

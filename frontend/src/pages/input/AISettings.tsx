@@ -10,7 +10,7 @@ export const AISettings = ({
     const handleAISettingsChange = (e: ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.currentTarget
 
-        // Preserve user changes
+        // Stop automatic token suggestions after the user changes the value
         if (name === 'tokens') onTokensCustomized()
 
         setAISettings(prev => ({

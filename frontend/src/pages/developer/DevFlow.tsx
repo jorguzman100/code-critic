@@ -1,6 +1,7 @@
 import { AIResponseCard } from "./AIResponseCard"
 import { DevCards } from "./DevCards"
 import { DevDashboard } from "./DevDashboard"
+import { ApiErrorMessage } from "../../components/ApiErrorMessage"
 
 export const DevFlow = ({
     analysisError,
@@ -21,7 +22,7 @@ export const DevFlow = ({
             const result = await onRunAnalysis(normalizedInput)
             onAnalysisComplete(result)
         } catch {
-            // App already provides the related user-facing error message
+            // App keeps the structured error visible after the request stops
         }
     }
 
@@ -35,9 +36,7 @@ export const DevFlow = ({
                     <AIResponseCard aiAnalysisResponse={aiAnalysisResponse.rawAnalysis} />
                     <DevDashboard cards={aiAnalysisResponse.dashboard} />
                     {analysisError && (
-                        <p className="analysis-error" role="alert">
-                            {analysisError}
-                        </p>
+                        <ApiErrorMessage error={analysisError} />
                     )}
                     <div className="developer-footer">
                         <button

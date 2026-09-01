@@ -92,7 +92,6 @@ export const MetricDeatil = ({ check }) => {
             className="check-code"
             data-language={check.language}
         >
-            {/* Highlight.js escapes the code before returning syntax spans */}
             <code
                 className="hljs"
                 dangerouslySetInnerHTML={{

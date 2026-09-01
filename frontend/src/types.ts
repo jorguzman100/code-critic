@@ -670,9 +670,7 @@ export const ANALYSIS_CONFIG = {
   }
 }
 
-export const ANALYSIS_TYPES = Object.keys(ANALYSIS_CONFIG) as Array<
-  keyof typeof ANALYSIS_CONFIG
->
+export const ANALYSIS_TYPES = Object.keys(ANALYSIS_CONFIG) as Array<keyof typeof ANALYSIS_CONFIG>
 
 export type AnalysisTypeName = keyof typeof ANALYSIS_CONFIG
 
@@ -689,6 +687,16 @@ export type AISettingsProps = {
   aiSettings: AISettingsState
   setAISettings: Dispatch<SetStateAction<AISettingsState>>
   onTokensCustomized: () => void
+}
+
+export type ApiErrorDetails = {
+  code: string
+  message: string
+  action: string
+}
+
+export type ApiErrorMessageProps = {
+  error: ApiErrorDetails
 }
 
 // ********** Generate Analysis **********

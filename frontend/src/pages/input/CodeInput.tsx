@@ -1,17 +1,18 @@
 import { validateCodeInput } from "./languageDetect"
-import type { CodeInputEvent, CodeInputProps } from "../../types"
-import { generateInputCode } from "./ai"
+import type { ApiErrorDetails, CodeInputEvent, CodeInputProps } from "../../types"
+import { generateInputCode, getApiErrorDetails } from "./ai"
 import { CODE_INPUT_LIMITS, getLanguageLabel } from "./languages"
 import { useState } from "react"
+import { ApiErrorMessage } from "../../components/ApiErrorMessage"
 
 
 export const CodeInput = ({ inputCode, setInputCode, aiSettings, onLineCountChange }: CodeInputProps) => {
-    const [generationError, setGenerationError] = useState('')
+    const [generationError, setGenerationError] = useState<ApiErrorDetails | null>(null)
     const hasCode = inputCode.code.split('\n').length > 1
 
     const handleChange = async (e: CodeInputEvent) => {
         // Remove an old generation error when the user tries another input
-        setGenerationError('')
+        setGenerationError(null)
 
         let selectedFile: File | null = null
         let fileName = 'No file selected'
@@ -38,12 +39,8 @@ export const CodeInput = ({ inputCode, setInputCode, aiSettings, onLineCountChan
                 fileName = 'Generated with AI'
 
             } catch (error) {
-                // Display the safe backend message beside the related input
-                setGenerationError(
-                    error instanceof Error
-                        ? error.message
-                        : 'AI code generation failed'
-                )
+                // Show the structured request error beside the code input
+                setGenerationError(getApiErrorDetails(error))
 
                 return
 
@@ -55,8 +52,10 @@ export const CodeInput = ({ inputCode, setInputCode, aiSettings, onLineCountChan
             }
         }
 
+        // Validate language, length, and basic syntax before analysis
         const result = validateCodeInput(code, selectedFile?.name ?? '')
-        // Sync the tokens
+
+        // Update the suggested output size from the validated line count
         onLineCountChange(result.lineCount)
 
         setInputCode((previous) => ({
@@ -105,9 +104,7 @@ export const CodeInput = ({ inputCode, setInputCode, aiSettings, onLineCountChan
                     onChange={handleChange} />
             </label>
             {generationError && (
-                <p className="analysis-error" role="alert">
-                    {generationError}
-                </p>
+                <ApiErrorMessage error={generationError} />
             )}
         </section>
     )

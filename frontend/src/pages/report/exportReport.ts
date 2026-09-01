@@ -1,6 +1,6 @@
 import appStyles from "../../App.css?raw"
 
-// Turn internal status names into consistent report labels
+// Turn internal status names into report labels
 const STATUS_LABELS = {
     pass: "Pass",
     needs_work: "Fail",
@@ -58,7 +58,7 @@ const getLineLabel = (check) => {
     return `Lines ${check.line_start}-${check.line_end}`
 }
 
-// Join line location + function or code-section name
+// Join the line location and function or code-section name
 const getLocation = (check) => {
     return [
         getLineLabel(check),
@@ -68,7 +68,7 @@ const getLocation = (check) => {
         .join(" · ")
 }
 
-// Ensure dynamic report content for HTML
+// Escape dynamic report content before adding it to HTML
 const escapeHtml = (value) => {
     const characters = {
         "&": "&amp;",
@@ -91,8 +91,7 @@ const downloadFile = (
     extension,
     analysisType
 ) => {
-    // Creates a temporary file-like object in memory
-    // Useful for frontend (we are not useing node, so we cannot use fs)
+    // Create the downloadable file in browser memory without a backend file
     const blob = new Blob([content], {
         type: `${mimeType};charset=utf-8`
     })
@@ -303,7 +302,7 @@ const createMarkdownReport = (report) => {
     return lines.join("\n")
 }
 
-// Reusing the HTML already rendered by the React components
+// Reuse the report HTML already rendered by React
 const createHtmlReport = (reportElement, reportTitle) => {
     const flowElement =
         reportElement.closest(".flow-section") ?? reportElement
@@ -320,7 +319,7 @@ const createHtmlReport = (reportElement, reportTitle) => {
         .querySelectorAll(".check-code-disclosure")
         .forEach(excerpt => excerpt.removeAttribute("open"))
 
-    // We do not need the export buttons
+    // Remove controls that are not needed in the downloaded report
     clonedReport.querySelector(".report-footer")?.remove()
 
     // Preserve whichever application theme the user currently has selected
@@ -365,7 +364,7 @@ const createHtmlReport = (reportElement, reportTitle) => {
 </html>`
 }
 
-// Select the requested formatter and start the browser download
+// Select the matching formatter and start the browser download
 export const exportReport = (format, report, reportElement = null) => {
     if (format === "text") {
         downloadFile(

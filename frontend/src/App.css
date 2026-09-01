@@ -1,4 +1,5 @@
 /********** Base **********/
+
 :root {
   /* Theme */
   --bg: #f1f5fb;
@@ -31,24 +32,24 @@
 }
 
 body:has(.theme-input:checked) {
-  /* Cool slate backgrounds */
+  /* BGs */
   --bg: #0f172a;
   --panel: rgb(23 32 51 / 94%);
   --panel-2: rgb(30 41 59 / 88%);
 
-  /* Softer text hierarchy */
+  /* Texts */
   --text: #e2e8f0;
   --muted: #94a3b8;
   --assessment-text: #cbd5e1;
 
-  /* Quiet cool-gray borders */
+  /* Borders */
   --border: rgb(71 85 105 / 68%);
 
-  /* Controlled, non-neon accents */
+  /* Accents */
   --accent: #60a5fa;
   --accent-2: #818cf8;
 
-  /* Softer semantic colors */
+  /* Semantic colors */
   --good: #6ee7b7;
   --warn: #fbbf24;
   --bad: #f87171;
@@ -132,7 +133,9 @@ textarea:focus {
   outline-offset: 3px;
 }
 
+
 /********** Reset **********/
+
 *,
 *::before,
 *::after {
@@ -178,7 +181,9 @@ summary::-webkit-details-marker {
   display: none;
 }
 
+
 /********** Layout **********/
+
 .app {
   display: grid;
   gap: var(--gap);
@@ -203,7 +208,6 @@ summary::-webkit-details-marker {
   min-width: 0;
 }
 
-/* .setup-layout { */
 .flow-content:has(.code-area) {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
@@ -279,7 +283,6 @@ summary::-webkit-details-marker {
 
 @media (max-width: 760px) {
 
-  /* .setup-layout { */
   .flow-content:has(.code-area) {
     grid-template-columns: 1fr;
     grid-template-rows: auto;
@@ -343,7 +346,9 @@ summary::-webkit-details-marker {
 
 }
 
+
 /********** Components **********/
+
 .theme-input,
 .file-input,
 .analysis-option input {
@@ -1137,6 +1142,9 @@ pre::-webkit-scrollbar-thumb,
 }
 
 .analysis-error {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
   grid-column: 1 / -1;
   margin: 0.9rem 0 0;
   padding: 0.75rem;
@@ -1160,6 +1168,9 @@ pre::-webkit-scrollbar-thumb,
 
 /* Show non-fatal post-processing problems without presenting them as errors */
 .analysis-warning {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
   margin: 0 0 0.9rem;
   padding: 0.75rem;
   border: 1px solid var(--warn);
@@ -1529,7 +1540,7 @@ pre::-webkit-scrollbar-thumb,
   gap: 0.55rem;
 }
 
-/* Keep every excerpt container within its metric column. */
+/* Keep every excerpt container within its metric column */
 .check-item,
 .check-body,
 .check-code-disclosure {
@@ -1713,7 +1724,7 @@ pre::-webkit-scrollbar-thumb,
   overflow-x: auto;
   overflow-y: hidden;
 
-  /* Restore the complete code-block presentation. */
+  /* Restore the complete code-block presentation */
   margin: 0;
   padding: 1.7rem 0.7rem 0.7rem;
   border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));

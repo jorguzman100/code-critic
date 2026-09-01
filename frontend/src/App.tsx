@@ -4,8 +4,8 @@ import { Flow } from "./components/Flow"
 import { InputFlow } from "./pages/input/InputFlow"
 import { Report } from "./pages/report/Report"
 import { DevFlow } from "./pages/developer/DevFlow"
-import { SUMMARIES } from "./types"
-import { generateAnalysis } from "./pages/input/ai"
+import { SUMMARIES, type ApiErrorDetails } from "./types"
+import { generateAnalysis, getApiErrorDetails } from "./pages/input/ai"
 import { postProcessAnalysis } from "./pages/developer/postProcessAnalysis"
 
 function App() {
@@ -18,7 +18,7 @@ function App() {
   const [normalizedInput, setNormalizedInput] = useState()
   const [analysisPrompt, setAnalysisPrompt] = useState()
   const [aiAnalysisResponse, setAIAnalysisResponse] = useState()
-  const [analysisError, setAnalysisError] = useState('')
+  const [analysisError, setAnalysisError] = useState<ApiErrorDetails | null>(null)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
 
   const setFlowOpen = (flowName, open) => {
@@ -28,12 +28,12 @@ function App() {
     }))
   }
 
-  // Clean the Report & Developer, & display InputCode
+  // Clear the previous result and return to the input flow
   const handleAnalysisStart = () => {
     setNormalizedInput(undefined)
     setAnalysisPrompt(undefined)
     setAIAnalysisResponse(undefined)
-    setAnalysisError('')
+    setAnalysisError(null)
 
     setOpenFlows({
       input: true,
@@ -42,29 +42,27 @@ function App() {
     })
   }
 
-  // Show report and open Developer even if review is recommended
+  // Open the flows needed to review the completed analysis
   const handleAnalysisComplete = (result) => {
     setOpenFlows({
-      // Warnings let the user choose between new inputs and an exact re-run
       input: result.rerunRecommended,
-      // Every usable report remains visible
       report: Boolean(result.analysis),
-      // Developer explains why re-running was recommended
       developer: result.rerunRecommended
     })
   }
 
-  // Coordinate one shared analysis request for Generate and Re-run
+  // Analysis request flow for the first run and re-runs
   const handleRunAnalysis = async input => {
     setIsAnalyzing(true)
     setNormalizedInput(input)
-    setAnalysisError('')
+    setAnalysisError(null)
 
     try {
       const startedAt = performance.now()
       const response = await generateAnalysis(input, setAnalysisPrompt)
       const responseTimeMs = Math.round(performance.now() - startedAt)
 
+      // Parse, validate, and clean the AI response before showing the report
       const result = postProcessAnalysis(
         response.content,
         input.analysis_type,
@@ -79,14 +77,13 @@ function App() {
       setAIAnalysisResponse(result)
 
       return result
-    } catch {
-      setAnalysisError(
-        'The AI service could not complete the analysis. Check that the backend and selected provider are available, then try again.'
-      )
+    } catch (error) {
+      setAnalysisError(getApiErrorDetails(error))
 
-      throw new Error('Analysis generation failed')
+      // Keep the error available to the input and developer flows
+      throw error
     } finally {
-      // Re-enable both run buttons after success or failure
+      // Re-enable both run buttons
       setIsAnalyzing(false)
     }
   }
@@ -117,7 +114,7 @@ function App() {
         <Report
           normalizedInput={normalizedInput}
           aiAnalysisResponse={aiAnalysisResponse?.analysis}
-          hasPostProcessingIssues={aiAnalysisResponse?.rerunRecommended ?? false}
+          postProcessingIssue={aiAnalysisResponse?.reliabilityIssue ?? null}
         />
       </Flow>
 

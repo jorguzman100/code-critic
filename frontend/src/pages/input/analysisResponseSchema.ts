@@ -63,6 +63,7 @@ const CHECK_SCHEMA = {
   required: Object.keys(CHECK_FIELDS)
 }
 
+// Build the strict response shape required by the selected analysis type
 export const createAnalysisResponseSchema = (analysisType) => {
   const metricNames = ANALYSIS_CONFIG[analysisType].metrics.map(
     (metric) => metric.name
@@ -74,7 +75,7 @@ export const createAnalysisResponseSchema = (analysisType) => {
       {
         type: "array",
 
-        // Every run must return exactly the configured audits.
+        // Every run must return exactly the configured audits
         minItems: metric.checks.length,
         maxItems: metric.checks.length,
 

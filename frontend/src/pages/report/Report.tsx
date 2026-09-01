@@ -8,12 +8,12 @@ import { Overall } from "./Overall"
 const LONG_EXCERPT_LINES = 30
 
 const calculateScore = checks => {
-    // Other relevant findings are informative only.
+    // Other relevant findings are informative only
     const fixedChecks = checks.filter(
         check => !check.is_other_relevant
     )
 
-    // Manual and N/A audits do not affect the score.
+    // Manual and N/A audits do not affect the score
     const scoredChecks = fixedChecks.filter(
         check =>
             check.status === "pass" ||
@@ -63,7 +63,7 @@ const calculateScore = checks => {
             check.status === "not_applicable"
     ).length
 
-    // Lighthouse-style score colors.
+    // Use familiar score ranges for report colors
     let tone = "bad"
 
     if (percentage >= 50) {
@@ -91,8 +91,8 @@ const calculateScore = checks => {
 }
 
 
-export const Report = ({ normalizedInput, aiAnalysisResponse, hasPostProcessingIssues }) => {
-    // A ref of the Report se we can use it by the HTML export
+export const Report = ({ normalizedInput, aiAnalysisResponse, postProcessingIssue }) => {
+    // Keep the rendered report available for HTML export
     const reportRef = useRef(null)
 
     if (!normalizedInput || !aiAnalysisResponse) return null
@@ -100,7 +100,7 @@ export const Report = ({ normalizedInput, aiAnalysisResponse, hasPostProcessingI
     const config = ANALYSIS_CONFIG[aiAnalysisResponse.analysis_type]
     if (!config) return null
 
-    // AI line ranges to prepare small report and export code excerpts
+    // Use AI line ranges to prepare report and export code excerpts
     const sourceLines = normalizedInput.code.content
         .replace(/\r\n/g, "\n")
         .split("\n")
@@ -118,12 +118,10 @@ export const Report = ({ normalizedInput, aiAnalysisResponse, hasPostProcessingI
                     ? check.line_end
                     : check.line_start
 
-                // Array slice uses a zero-based start and exclusive end
                 codeExcerpt = sourceLines
                     .slice(check.line_start - 1, lastLine)
                     .join("\n")
 
-                // Count the displayed source lines without changing the evidence
                 excerptLineCount = codeExcerpt
                     ? codeExcerpt.split("\n").length
                     : 0
@@ -148,7 +146,7 @@ export const Report = ({ normalizedInput, aiAnalysisResponse, hasPostProcessingI
     const allChecks = metrics.flatMap(metric => metric.checks)
     const overallScore = calculateScore(allChecks)
 
-    // The exports
+    // Prepare data shared by the text, Markdown, and HTML exports
     const parameters = []
     config.parameters.forEach(field => {
         const value = normalizedInput.parameters[field.name]
@@ -174,11 +172,14 @@ export const Report = ({ normalizedInput, aiAnalysisResponse, hasPostProcessingI
 
     return (
         <section ref={reportRef} className="selected-report report-shell">
-            {hasPostProcessingIssues && (
-                <p className="analysis-warning" role="status">
-                    Post-processing issues were detected. Review the findings
-                    and evidence ranges carefully before using this report.
-                </p>
+            {postProcessingIssue && (
+                <div className="analysis-warning" role="status">
+                    <strong>{postProcessingIssue.message}</strong>
+                    <span>
+                        <strong>What to do:</strong> {postProcessingIssue.action}
+                    </span>
+                    <small>Error code: {postProcessingIssue.code}</small>
+                </div>
             )}
             <Overall
                 normalizedInput={normalizedInput}

@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 
-// https://vite.dev/config/
+// Run the React app and forward API calls to the BE
 export default defineConfig({
   plugins: [
     react(),
@@ -11,7 +11,6 @@ export default defineConfig({
 
   server: {
     proxy: {
-      // Frontend requests
       '/api': {
         target: 'http://127.0.0.1:3001',
         changeOrigin: true

@@ -1,7 +1,6 @@
 export const MetricHeader = ({ label, focus, score }) => {
     return (
         <summary className="metric-heading">
-            {/* Keep the score on the left, matching the Overall layout. */}
             <span className="metric-value">
                 {score.scored === 0
                     ? "Manual"

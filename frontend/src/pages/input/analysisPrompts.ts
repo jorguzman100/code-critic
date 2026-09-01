@@ -40,8 +40,7 @@ Return only one JSON object matching the supplied response schema.
 Do not return Markdown, code fences, introductions, or additional properties.
 `.trim()
 
-// Give each analysis type one small input/output example
-// Only the example matching the selected analysis is added to the prompt
+// Few-shot prompting - Give each analysis type one small input/output example
 const ANALYSIS_EXAMPLES = {
     quality: `
 Example source:
@@ -153,7 +152,6 @@ export const createAnalysisPrompt = (
         .map((rule) => `- ${rule}`)
         .join("\n")
 
-    // Use only the example for the selected analysis type
     const analysisExample =
         ANALYSIS_EXAMPLES[input.analysis_type]
 
@@ -271,60 +269,3 @@ Return only the completed source-code file.
 `.trim()
 }
 
-
-/* export const createInputCodePrompt = (): string => {
-    const languageIndex = Math.floor(
-        Math.random() * CODE_GENERATION_LANGUAGES.length
-    )
-
-    const language =
-        CODE_GENERATION_LANGUAGES[languageIndex]
-
-    return `
-Return one complete source-code file for Code Critic using this language: ${language}.
-
-MANDATORY OUTPUT RULES:
-
-- Return raw source code only
-- Never use Markdown code fences
-- Never write an introduction or explanation
-- The first character of your response must be part of the source code
-- Generate between 150 and 200 physical source-code lines
-- Put each statement, declaration, property, rule, or instruction on its own physical line
-- Before responding, silently count the physical lines
-- If the result has fewer than 150 lines, expand the program with additional real functionality
-- Do not finish the response until the program contains at least 150 physical lines
-
-PROGRAM REQUIREMENTS:
-
-- Create a realistic, self-contained, single-file application
-- Choose a clear application scenario
-- Use one programing language consistently
-- Prefer the language standard library
-- Do not use external packages
-- Include at least 8 substantial functions, classes, procedures, queries, sections, rules, or equivalent language structures
-- Include realistic data structures or sample data
-- Include input validation
-- Include data creation and updates
-- Include searching, filtering, or transformation
-- Include at least one calculation
-- Include formatted output or report generation
-- Include error handling where the language supports it
-- Include a realistic entry point or usage example
-- Include natural strengths and tradeoffs that different code-analysis types can review
-- Use helpful comments only where natural
-
-FORBIDDEN PADDING:
-
-- No repeated comments
-- No numbered evidence markers
-- No repeated assignments
-- No meaningless placeholder functions
-- No blank-line padding
-- No long explanatory paragraphs inside comments
-- No TODO lists used only to increase the line count
-- No AI claims, no Code Critic claims, no author claims, no user claims, no programing language claims
-
-Return only the completed source-code file.
-`
-} */

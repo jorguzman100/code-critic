@@ -30,7 +30,13 @@ const ACTION_STATUSES = [
     "review",
 ]
 
-// Parse, validate, clean and prepare one AI response for the report
+const INCOMPLETE_ANALYSIS_ISSUE = {
+    code: "AI_RESPONSE_INCOMPLETE",
+    message: "The analysis response is incomplete.",
+    action: "Review the validation details and re-run the same analysis."
+}
+
+// Parse, validate, clean and prepare AI response for the report
 
 export const postProcessAnalysis = (
     responseText,
@@ -58,6 +64,7 @@ export const postProcessAnalysis = (
             rawAnalysis: responseText,
             analysis: null,
             rerunRecommended: true,
+            reliabilityIssue: INCOMPLETE_ANALYSIS_ISSUE,
             dashboard: [
                 aiCard,
                 {
@@ -95,7 +102,7 @@ export const postProcessAnalysis = (
     }
 
     const validationIssues = []
-    // Track exact duplicate findings
+    // Track duplicated findings
     const seenChecks = new Set()
 
     // Actionable evidence range should not be reused as another finding
@@ -372,7 +379,7 @@ export const postProcessAnalysis = (
                     returnedChecks[index] ?? {}
 
                 return {
-                    // These values belong to the application, not the AI.
+                    // These values belong to the application, not the AI
                     audit_id: audit.id,
                     title: audit.title,
                     weight: audit.weight,
@@ -449,6 +456,9 @@ export const postProcessAnalysis = (
         rawAnalysis: parsedAnalysis,
         analysis,
         rerunRecommended,
+        reliabilityIssue: rerunRecommended
+            ? INCOMPLETE_ANALYSIS_ISSUE
+            : null,
         dashboard: [
             aiCard,
             {
