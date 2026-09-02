@@ -1,5 +1,11 @@
 import { useState } from "react"
-import { ANALYSIS_CONFIG, type AnalysisState, type CodeInputState, type NormalizedAnalysisInput } from "../../types"
+import {
+    ANALYSIS_CONFIG,
+    type AnalysisFlowActions,
+    type AnalysisState,
+    type CodeInputState,
+    type NormalizedAnalysisInput
+} from "../../types"
 import { CodeInput } from "./CodeInput"
 import { AnalysisType } from "./AnalysisType"
 import { AnalysisParameters } from "./AnalysisParameters"
@@ -26,7 +32,7 @@ export const InputFlow = ({
     onRunAnalysis,
     onAnalysisStart,
     onAnalysisComplete
-}) => {
+}: AnalysisFlowActions) => {
 
     const [inputCode, setInputCode] = useState<CodeInputState>({
         fileName: '',

@@ -1,6 +1,11 @@
 import { DevDashboardDetail } from "./DevDashboardDetail"
+import type { DashboardCard } from "../../types"
 
-export const DevDashboard = ({ cards }) => {
+type DevDashboardProps = {
+    cards: DashboardCard[]
+}
+
+export const DevDashboard = ({ cards }: DevDashboardProps) => {
     return (
         <article className="dev-dashboard">
             <div className="stage-head">

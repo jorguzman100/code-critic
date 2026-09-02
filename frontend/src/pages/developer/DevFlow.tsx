@@ -2,6 +2,7 @@ import { AIResponseCard } from "./AIResponseCard"
 import { DevCards } from "./DevCards"
 import { DevDashboard } from "./DevDashboard"
 import { ApiErrorMessage } from "../../components/ApiErrorMessage"
+import type { DevFlowProps } from "../../types"
 
 export const DevFlow = ({
     analysisError,
@@ -12,9 +13,11 @@ export const DevFlow = ({
     onRunAnalysis,
     onAnalysisStart,
     onAnalysisComplete
-}) => {
+}: DevFlowProps) => {
 
     const handleReRun = async () => {
+        if (!normalizedInput) return
+
         // Clear and collapse Report and Developer before starting
         onAnalysisStart()
 

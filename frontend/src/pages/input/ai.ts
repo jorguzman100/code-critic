@@ -1,4 +1,9 @@
-import type { AISettingsState, ApiErrorDetails, NormalizedAnalysisInput } from "../../types"
+import type {
+    AISettingsState,
+    ApiErrorDetails,
+    NormalizedAnalysisInput
+} from "../../types"
+import type { Dispatch, SetStateAction } from "react"
 import { ANALYSIS_SYSTEM_PROMPT, createAnalysisPrompt, createInputCodePrompt } from "./analysisPrompts"
 import { createAnalysisResponseSchema } from "./analysisResponseSchema"
 
@@ -217,7 +222,7 @@ export const generateInputCode = async (
 
 export const generateAnalysis = async (
     input: NormalizedAnalysisInput,
-    setAnalysisPrompt
+    setAnalysisPrompt: Dispatch<SetStateAction<string | undefined>>
 ): Promise<AIServiceResponse> => {
     const prompt = createAnalysisPrompt(input)
 

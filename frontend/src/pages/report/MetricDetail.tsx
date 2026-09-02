@@ -1,4 +1,8 @@
 import hljs from "highlight.js"
+import type {
+    AnalysisStatus,
+    FormattedAnalysisCheck
+} from "../../types"
 
 // Convert application labels to names understood by Highlight.js
 const HIGHLIGHT_LANGUAGE_ALIASES: Record<string, string> = {
@@ -13,7 +17,7 @@ const HIGHLIGHT_LANGUAGE_ALIASES: Record<string, string> = {
     "f#": "fsharp"
 }
 
-const STATUS_LABELS = {
+const STATUS_LABELS: Record<AnalysisStatus, string> = {
     pass: "pass",
     needs_work: "fail",
     confirmed_issue: "confirmed issue",
@@ -42,8 +46,12 @@ const highlightCode = (
     return hljs.highlightAuto(code).value
 }
 
-export const MetricDeatil = ({ check }) => {
-    let tone
+type MetricDetailProps = {
+    check: FormattedAnalysisCheck
+}
+
+export const MetricDeatil = ({ check }: MetricDetailProps) => {
+    let tone: "pass" | "fail" | "danger" | "review" | "neutral"
 
     switch (check.status) {
         case "pass":

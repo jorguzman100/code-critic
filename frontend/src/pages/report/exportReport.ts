@@ -1,7 +1,15 @@
 import appStyles from "../../App.css?raw"
+import type {
+    AnalysisSeverity,
+    AnalysisStatus,
+    AnalysisTypeName,
+    FormattedAnalysisCheck,
+    ReportData,
+    ReportScore
+} from "../../types"
 
 // Turn internal status names into report labels
-const STATUS_LABELS = {
+const STATUS_LABELS: Partial<Record<AnalysisStatus | AnalysisSeverity, string>> = {
     pass: "Pass",
     needs_work: "Fail",
     confirmed_issue: "Confirmed issue",
@@ -9,16 +17,16 @@ const STATUS_LABELS = {
     not_applicable: "N/A"
 }
 
-const formatStatus = status => {
+const formatStatus = (status: AnalysisStatus | AnalysisSeverity): string => {
     return STATUS_LABELS[status] ??
         status
             .replaceAll("_", " ")
-            .replace(/\b\w/g, letter => letter.toUpperCase())
+            .replace(/\b\w/g, (letter: string) => letter.toUpperCase())
 }
 
 // Review and N/A audits are reported but excluded from the score
-const formatScore = score => {
-    const details = []
+const formatScore = (score: ReportScore): string => {
+    const details: string[] = []
 
     if (score.scored === 0) {
         details.push("No scored audits")
@@ -43,7 +51,7 @@ const formatScore = score => {
 }
 
 // Show the exact line or smallest relevant line range
-const getLineLabel = (check) => {
+const getLineLabel = (check: FormattedAnalysisCheck): string => {
     if (check.line_start === null) {
         return ""
     }
@@ -59,7 +67,7 @@ const getLineLabel = (check) => {
 }
 
 // Join the line location and function or code-section name
-const getLocation = (check) => {
+const getLocation = (check: FormattedAnalysisCheck): string => {
     return [
         getLineLabel(check),
         check.code_section
@@ -69,8 +77,8 @@ const getLocation = (check) => {
 }
 
 // Escape dynamic report content before adding it to HTML
-const escapeHtml = (value) => {
-    const characters = {
+const escapeHtml = (value: unknown): string => {
+    const characters: Record<string, string> = {
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
@@ -86,10 +94,10 @@ const escapeHtml = (value) => {
 
 // Download generated content with the browser's built-in file APIs
 const downloadFile = (
-    content,
-    mimeType,
-    extension,
-    analysisType
+    content: string,
+    mimeType: string,
+    extension: string,
+    analysisType: AnalysisTypeName
 ) => {
     // Create the downloadable file in browser memory without a backend file
     const blob = new Blob([content], {
@@ -112,7 +120,7 @@ const downloadFile = (
 }
 
 
-const createTextReport = (report) => {
+const createTextReport = (report: ReportData): string => {
     const lines = [
         "CODE CRITIC REPORT",
         "",
@@ -191,7 +199,7 @@ const createTextReport = (report) => {
 }
 
 
-const createMarkdownReport = (report) => {
+const createMarkdownReport = (report: ReportData): string => {
     const lines = [
         "# Code Critic Report",
         "",
@@ -303,11 +311,14 @@ const createMarkdownReport = (report) => {
 }
 
 // Reuse the report HTML already rendered by React
-const createHtmlReport = (reportElement, reportTitle) => {
+const createHtmlReport = (
+    reportElement: HTMLElement,
+    reportTitle: string
+): string => {
     const flowElement =
         reportElement.closest(".flow-section") ?? reportElement
 
-    const clonedReport = flowElement.cloneNode(true)
+    const clonedReport = flowElement.cloneNode(true) as HTMLElement
 
     // Keep the Report flow expanded when the file opens
     if (clonedReport.tagName === "DETAILS") {
@@ -324,7 +335,7 @@ const createHtmlReport = (reportElement, reportTitle) => {
 
     // Preserve whichever application theme the user currently has selected
     const darkThemeSelected =
-        document.querySelector(".theme-input")?.checked
+        document.querySelector<HTMLInputElement>(".theme-input")?.checked
 
     const themeControl = darkThemeSelected
         ? `
@@ -365,7 +376,13 @@ const createHtmlReport = (reportElement, reportTitle) => {
 }
 
 // Select the matching formatter and start the browser download
-export const exportReport = (format, report, reportElement = null) => {
+type ReportFormat = "text" | "markdown" | "html"
+
+export const exportReport = (
+    format: ReportFormat,
+    report: ReportData,
+    reportElement: HTMLElement | null = null
+): void => {
     if (format === "text") {
         downloadFile(
             createTextReport(report),
@@ -388,7 +405,7 @@ export const exportReport = (format, report, reportElement = null) => {
 
     if (format === "html") {
         downloadFile(
-            createHtmlReport(reportElement, report.title),
+            createHtmlReport(reportElement as HTMLElement, report.title),
             "text/html",
             "html",
             report.analysisType

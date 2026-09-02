@@ -28,6 +28,19 @@ export type ChildrenProps = {
   children: ReactNode
 }
 
+export type FlowName = keyof typeof SUMMARIES
+
+export type FlowSummaryProps = {
+  eyebrow: string
+  title: string
+  description: string
+}
+
+export type FlowProps = ChildrenProps & FlowSummaryProps & {
+  open: boolean
+  onToggle: (open: boolean) => void
+}
+
 
 
 // ********** Code input **********
@@ -87,6 +100,20 @@ export type AnalysisState = {
   type: AnalysisTypeName
   parameters: Record<string, string>
 }
+
+export type AnalysisStatus =
+  | "pass"
+  | "needs_work"
+  | "confirmed_issue"
+  | "review"
+  | "not_applicable"
+
+export type AnalysisSeverity =
+  | "none"
+  | "low"
+  | "medium"
+  | "high"
+  | "critical"
 
 export const NAMING_CONVENTION_OPTIONS = [
   "Language default",
@@ -678,10 +705,12 @@ export const ANALYSIS_TYPES = Object.keys(ANALYSIS_CONFIG) as Array<keyof typeof
 
 export type AnalysisTypeName = keyof typeof ANALYSIS_CONFIG
 
+export type AnalysisConfig = (typeof ANALYSIS_CONFIG)[AnalysisTypeName]
+
 // Prompt schemas and post-processing share the same configured status rules
-export const getAllowedStatuses = (analysisType: AnalysisTypeName) => [
+export const getAllowedStatuses = (analysisType: AnalysisTypeName): AnalysisStatus[] => [
   "pass",
-  ANALYSIS_CONFIG[analysisType].issue_status,
+  ANALYSIS_CONFIG[analysisType].issue_status as AnalysisStatus,
   "review",
   "not_applicable"
 ]
@@ -732,4 +761,114 @@ export type NormalizedAnalysisInput = {
   }
   parameters: Record<string, string>
   generation_params: GenerationParameters
+}
+
+
+
+// ********** Processed analysis and report **********
+
+export type DashboardTone = "good" | "warn" | "bad"
+
+export type DashboardCard = {
+  title: string
+  value: string
+  description: string
+  details?: string | null
+  tone: DashboardTone
+}
+
+export type AnalysisCheck = {
+  audit_id: string
+  title: string
+  weight: number
+  is_other_relevant: boolean
+  status: AnalysisStatus
+  severity: AnalysisSeverity
+  code_section: string
+  line_start: number | null
+  line_end: number | null
+  explanation: string
+  action: string | null
+}
+
+export type ProcessedAnalysis = {
+  analysis_type: AnalysisTypeName
+  summary: string
+  code_purpose: string
+  metrics: Record<string, AnalysisCheck[]>
+}
+
+export type AIResponseMeta = {
+  provider: "Ollama" | "OpenAI"
+  model: string
+  responseTimeMs: number
+  lineCount: number
+}
+
+export type PostProcessResult = {
+  rawAnalysis: unknown
+  analysis: ProcessedAnalysis | null
+  rerunRecommended: boolean
+  reliabilityIssue: ApiErrorDetails | null
+  dashboard: DashboardCard[]
+}
+
+export type ReportScore = {
+  percentage: number
+  tone: "bad" | "warn" | "good" | "neutral"
+  passed: number
+  failed: number
+  manual: number
+  notApplicable: number
+  scored: number
+  total: number
+}
+
+export type FormattedAnalysisCheck = AnalysisCheck & {
+  language: string
+  code_excerpt: string
+  excerpt_line_count: number
+  is_long_excerpt: boolean
+}
+
+export type ReportMetric = {
+  name: string
+  label: string
+  focus: string
+  checks: FormattedAnalysisCheck[]
+  score: ReportScore
+}
+
+export type ReportData = {
+  analysisType: AnalysisTypeName
+  title: string
+  summary: string
+  codePurpose: string
+  codeMetadata: {
+    fileName: string
+    language: string
+    lineCount: number
+  }
+  score: ReportScore
+  parameters: Array<{ label: string; value: string }>
+  references: Array<{ label: string; url: string }>
+  metrics: ReportMetric[]
+}
+
+
+
+// ********** Analysis flow component props **********
+
+export type AnalysisFlowActions = {
+  analysisError: ApiErrorDetails | null
+  isAnalyzing: boolean
+  onRunAnalysis: (input: NormalizedAnalysisInput) => Promise<PostProcessResult>
+  onAnalysisStart: () => void
+  onAnalysisComplete: (result: PostProcessResult) => void
+}
+
+export type DevFlowProps = AnalysisFlowActions & {
+  normalizedInput: NormalizedAnalysisInput | undefined
+  analysisPrompt: string | undefined
+  aiAnalysisResponse: PostProcessResult | undefined
 }

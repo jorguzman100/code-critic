@@ -1,9 +1,23 @@
+import type {
+    AnalysisConfig,
+    NormalizedAnalysisInput,
+    ProcessedAnalysis,
+    ReportScore
+} from "../../types"
+
+type OverallProps = {
+    normalizedInput: NormalizedAnalysisInput
+    aiAnalysisResponse: ProcessedAnalysis
+    config: AnalysisConfig
+    score: ReportScore
+}
+
 export const Overall = ({
     normalizedInput,
     aiAnalysisResponse,
     config,
     score
-}) => {
+}: OverallProps) => {
     return (
         <article
             className={

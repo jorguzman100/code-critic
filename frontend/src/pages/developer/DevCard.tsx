@@ -1,4 +1,12 @@
-export const DevCard = ({title, normalizedInput, analysisPrompt }) => {
+import type { NormalizedAnalysisInput } from "../../types"
+
+type DevCardProps = {
+    title: string
+    normalizedInput?: NormalizedAnalysisInput
+    analysisPrompt?: string
+}
+
+export const DevCard = ({title, normalizedInput, analysisPrompt }: DevCardProps) => {
 
     return (
         <article className="dev-stage">

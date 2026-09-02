@@ -1,6 +1,12 @@
 import { DevCard } from "./DevCard"
+import type { NormalizedAnalysisInput } from "../../types"
 
-export const DevCards = ({ normalizedInput, analysisPrompt }) => {
+type DevCardsProps = {
+    normalizedInput: NormalizedAnalysisInput | undefined
+    analysisPrompt: string | undefined
+}
+
+export const DevCards = ({ normalizedInput, analysisPrompt }: DevCardsProps) => {
     return (
         <section
             className="analysis-contract"

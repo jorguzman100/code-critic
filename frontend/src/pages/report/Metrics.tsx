@@ -1,6 +1,11 @@
 import { MetricCard } from "./MetricCard"
+import type { ReportMetric } from "../../types"
 
-export const Metrics = ({ metrics }) => {
+type MetricsProps = {
+    metrics: ReportMetric[]
+}
+
+export const Metrics = ({ metrics }: MetricsProps) => {
     return (
         <div className="metric-detail-grid">
             {metrics.map(metric => (

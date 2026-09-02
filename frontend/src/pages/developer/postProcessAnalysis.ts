@@ -1,6 +1,16 @@
-import { ANALYSIS_CONFIG, getAllowedStatuses } from "../../types"
+import {
+    ANALYSIS_CONFIG,
+    getAllowedStatuses,
+    type AIResponseMeta,
+    type AnalysisCheck,
+    type AnalysisSeverity,
+    type AnalysisStatus,
+    type AnalysisTypeName,
+    type DashboardCard,
+    type PostProcessResult
+} from "../../types"
 
-const VALID_SEVERITIES = [
+const VALID_SEVERITIES: AnalysisSeverity[] = [
     "none",
     "low",
     "medium",
@@ -16,7 +26,7 @@ const REQUIRED_TEXT_FIELDS = [
     "explanation"
 ]
 
-const ACTION_STATUSES = [
+const ACTION_STATUSES: AnalysisStatus[] = [
     "needs_work",
     "confirmed_issue",
     "review",
@@ -24,7 +34,7 @@ const ACTION_STATUSES = [
 
 const RESPONSE_TIME_TARGET_MS = 60_000
 
-const STATUS_LABELS = {
+const STATUS_LABELS: Record<string, string> = {
     pass: "Pass",
     needs_work: "Fail",
     confirmed_issue: "Confirmed issue",
@@ -44,17 +54,27 @@ const ANALYSIS_REVIEW_ISSUE = {
     action: "Check the validation warnings or re-run the same analysis."
 }
 
-const getStatusLabel = status => {
-    return STATUS_LABELS[status] ?? String(status ?? "Missing")
+const getStatusLabel = (status: unknown) => {
+    const statusName = typeof status === "string" ? status : ""
+
+    return STATUS_LABELS[statusName] ?? String(status ?? "Missing")
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> => {
+    return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+const isInteger = (value: unknown): value is number => {
+    return Number.isInteger(value)
 }
 
 // Parse, validate, clean and prepare AI response for the report
 
 export const postProcessAnalysis = (
-    responseText,
-    analysisType,
-    ai
-) => {
+    responseText: string,
+    analysisType: AnalysisTypeName,
+    ai: AIResponseMeta
+): PostProcessResult => {
     const config = ANALYSIS_CONFIG[analysisType]
 
     // The same configured expectations drive the prompt, validation and dashboard
@@ -72,7 +92,7 @@ export const postProcessAnalysis = (
     const responseTimeTargetMet =
         ai.responseTimeMs < RESPONSE_TIME_TARGET_MS
 
-    const aiCard = {
+    const aiCard: DashboardCard = {
         title: "AI response time",
         value: responseTime,
         description:
@@ -82,11 +102,11 @@ export const postProcessAnalysis = (
         tone: responseTimeTargetMet ? "good" : "warn"
     }
 
-    let parsedAnalysis
+    let parsedValue: unknown
 
     // Invalid JSON cannot continue through the remaining processing stages
     try {
-        parsedAnalysis = JSON.parse(responseText)
+        parsedValue = JSON.parse(responseText)
     } catch {
         return {
             rawAnalysis: responseText,
@@ -141,14 +161,18 @@ export const postProcessAnalysis = (
         }
     }
 
-    const validationIssues = []
-    const validationWarnings = []
+    const parsedAnalysis = isObject(parsedValue) ? parsedValue : {}
+
+    const validationIssues: string[] = []
+    const validationWarnings: string[] = []
     // Track duplicated findings
-    const seenChecks = new Set()
+    const seenChecks = new Set<string>()
 
     // Actionable evidence range should not be reused as another finding
-    const usedEvidenceRanges = new Set()
-    const parsedMetrics = parsedAnalysis?.metrics
+    const usedEvidenceRanges = new Set<string>()
+    const parsedMetrics = isObject(parsedAnalysis.metrics)
+        ? parsedAnalysis.metrics
+        : undefined
 
     // Validate the top-level report fields
     if (parsedAnalysis?.analysis_type !== analysisType) {
@@ -179,9 +203,12 @@ export const postProcessAnalysis = (
 
     // Validate every metric required by the selected analysis type
     config.metrics.forEach(metric => {
-        const checks = parsedMetrics?.[metric.name]
+        const metricValue = parsedMetrics?.[metric.name]
+        const checks: unknown[] = Array.isArray(metricValue)
+            ? metricValue
+            : []
 
-        if (!Array.isArray(checks) || checks.length === 0) {
+        if (checks.length === 0) {
             validationIssues.push(
                 `${metric.label} returned 0 checks; ` +
                 `expected ${metric.checks.length}`
@@ -199,7 +226,9 @@ export const postProcessAnalysis = (
         config.metrics
             .find(configMetric => configMetric.name === metric.name)
             ?.checks.forEach((audit, index) => {
-                const returnedCheck = checks[index]
+                const returnedCheck = isObject(checks[index])
+                    ? checks[index]
+                    : undefined
 
                 if (
                     returnedCheck?.audit_id !== audit.id
@@ -218,15 +247,17 @@ export const postProcessAnalysis = (
                 ? `${metric.label} / ${expectedAudit.title}`
                 : `${metric.label} / extra check ${index + 1}`
 
-            if (!check || typeof check !== "object") {
+            if (!isObject(check)) {
                 validationIssues.push(`${checkLabel} is invalid`)
                 return
             }
 
             REQUIRED_TEXT_FIELDS.forEach(field => {
+                const value = check[field]
+
                 if (
-                    typeof check[field] !== "string" ||
-                    !check[field].trim()
+                    typeof value !== "string" ||
+                    !value.trim()
                 ) {
                     validationIssues.push(
                         `${checkLabel} is missing ${field.replaceAll("_", " ")}`
@@ -234,53 +265,71 @@ export const postProcessAnalysis = (
                 }
             })
 
+            const status = typeof check.status === "string"
+                ? check.status
+                : ""
+
+            const severity = typeof check.severity === "string"
+                ? check.severity
+                : ""
+
+            const lineStart = isInteger(check.line_start)
+                ? check.line_start
+                : null
+
+            const lineEnd = isInteger(check.line_end)
+                ? check.line_end
+                : null
+
             // Compare the received status with the selected analysis configuration
-            if (!allowedStatuses.includes(check.status)) {
+            if (!allowedStatuses.includes(status as AnalysisStatus)) {
                 validationIssues.push(
-                    `${checkLabel} returned ${getStatusLabel(check.status)}; ` +
+                    `${checkLabel} returned ${getStatusLabel(status)}; ` +
                     `expected ${allowedStatuses.map(getStatusLabel).join(", ")}`
                 )
             }
 
-            if (!VALID_SEVERITIES.includes(check.severity)) {
+            if (!VALID_SEVERITIES.includes(severity as AnalysisSeverity)) {
                 validationIssues.push(`${checkLabel} has an invalid severity`)
             }
 
             if (
                 check.line_start !== null &&
-                !Number.isInteger(check.line_start)
+                !isInteger(check.line_start)
             ) {
                 validationIssues.push(`${checkLabel} has an invalid start line`)
             }
 
             if (
                 check.line_end !== null &&
-                !Number.isInteger(check.line_end)
+                !isInteger(check.line_end)
             ) {
                 validationIssues.push(`${checkLabel} has an invalid end line`)
             }
 
             if (
-                Number.isInteger(check.line_start) &&
-                Number.isInteger(check.line_end) &&
-                check.line_end < check.line_start
+                lineStart !== null &&
+                lineEnd !== null &&
+                lineEnd < lineStart
             ) {
                 validationIssues.push(`${checkLabel} has a reversed line range`)
             }
 
-            const lineStartIsValid = Number.isInteger(check.line_start)
-            const lineEndIsValid = Number.isInteger(check.line_end)
+            const lineStartIsValid = lineStart !== null
+            const lineEndIsValid = lineEnd !== null
 
             // Use the complete evidence range when checking duplicated findings
             const lastLine = lineEndIsValid
-                ? check.line_end
-                : check.line_start
+                ? lineEnd
+                : lineStartIsValid
+                    ? lineStart
+                    : null
 
             if (
                 lineStartIsValid &&
                 (
-                    check.line_start < 1 ||
-                    check.line_start > ai.lineCount
+                    lineStart < 1 ||
+                    lineStart > ai.lineCount
                 )
             ) {
                 validationIssues.push(
@@ -291,8 +340,8 @@ export const postProcessAnalysis = (
             if (
                 lineEndIsValid &&
                 (
-                    check.line_end < 1 ||
-                    check.line_end > ai.lineCount
+                    lineEnd < 1 ||
+                    lineEnd > ai.lineCount
                 )
             ) {
                 validationIssues.push(
@@ -328,9 +377,9 @@ export const postProcessAnalysis = (
             }
 
             if (
-                ACTION_STATUSES.includes(check.status) &&
+                ACTION_STATUSES.includes(status as AnalysisStatus) &&
                 lineStartIsValid &&
-                Number.isInteger(lastLine)
+                lastLine !== null
             ) {
                 const evidenceKey = [
                     String(check.code_section ?? "").trim().toLowerCase(),
@@ -358,7 +407,7 @@ export const postProcessAnalysis = (
             }
 
             if (
-                ACTION_STATUSES.includes(check.status) &&
+                ACTION_STATUSES.includes(status as AnalysisStatus) &&
                 (
                     typeof check.action !== "string" ||
                     !check.action.trim()
@@ -370,7 +419,7 @@ export const postProcessAnalysis = (
             }
 
             if (
-                ["pass", "not_applicable"].includes(check.status) &&
+                ["pass", "not_applicable"].includes(status) &&
                 (
                     check.severity !== "none" ||
                     check.action !== null
@@ -386,7 +435,7 @@ export const postProcessAnalysis = (
     let cleanedTextCount = 0
 
     // Remove common AI introductions and harmless whitespace artifacts
-    const cleanText = value => {
+    const cleanText = (value: unknown): string => {
         const original = typeof value === "string" ? value : ""
 
         const cleaned = original
@@ -405,19 +454,21 @@ export const postProcessAnalysis = (
     }
 
 
-    const metrics = {}
+    const metrics: Record<string, AnalysisCheck[]> = {}
 
     // Keep metric sections and fixed audits in application-defined order
     config.metrics.forEach(metric => {
-        const returnedChecks =
-            Array.isArray(parsedMetrics?.[metric.name])
-                ? parsedMetrics[metric.name]
+        const returnedMetric = parsedMetrics?.[metric.name]
+        const returnedChecks: unknown[] =
+            Array.isArray(returnedMetric)
+                ? returnedMetric
                 : []
 
         metrics[metric.name] = metric.checks.map(
             (audit, index) => {
-                const returnedCheck =
-                    returnedChecks[index] ?? {}
+                const returnedCheck = isObject(returnedChecks[index])
+                    ? returnedChecks[index]
+                    : {}
 
                 return {
                     // These values belong to the application, not the AI
@@ -427,27 +478,29 @@ export const postProcessAnalysis = (
                     is_other_relevant: false,
 
                     // Unsupported AI statuses become Review and cannot affect the score
-                    status: allowedStatuses.includes(returnedCheck.status)
-                        ? returnedCheck.status
+                    status: allowedStatuses.includes(
+                        returnedCheck.status as AnalysisStatus
+                    )
+                        ? returnedCheck.status as AnalysisStatus
                         : "review",
 
                     severity: VALID_SEVERITIES.includes(
-                        returnedCheck.severity
+                        returnedCheck.severity as AnalysisSeverity
                     )
-                        ? returnedCheck.severity
+                        ? returnedCheck.severity as AnalysisSeverity
                         : "none",
 
                     code_section: cleanText(
                         returnedCheck.code_section
                     ),
 
-                    line_start: Number.isInteger(
+                    line_start: isInteger(
                         returnedCheck.line_start
                     )
                         ? returnedCheck.line_start
                         : null,
 
-                    line_end: Number.isInteger(
+                    line_end: isInteger(
                         returnedCheck.line_end
                     )
                         ? returnedCheck.line_end
@@ -537,7 +590,7 @@ export const postProcessAnalysis = (
         .join("; ") || "all report checks passed"
 
     return {
-        rawAnalysis: parsedAnalysis,
+        rawAnalysis: parsedValue,
         analysis,
         rerunRecommended,
         reliabilityIssue: validationIssues.length > 0

@@ -4,7 +4,13 @@ import { Flow } from "./components/Flow"
 import { InputFlow } from "./pages/input/InputFlow"
 import { Report } from "./pages/report/Report"
 import { DevFlow } from "./pages/developer/DevFlow"
-import { SUMMARIES, type ApiErrorDetails } from "./types"
+import {
+  SUMMARIES,
+  type ApiErrorDetails,
+  type FlowName,
+  type NormalizedAnalysisInput,
+  type PostProcessResult
+} from "./types"
 import { generateAnalysis, getApiErrorDetails } from "./pages/input/ai"
 import { postProcessAnalysis } from "./pages/developer/postProcessAnalysis"
 
@@ -15,13 +21,13 @@ function App() {
     report: false,
     developer: false
   })
-  const [normalizedInput, setNormalizedInput] = useState()
-  const [analysisPrompt, setAnalysisPrompt] = useState()
-  const [aiAnalysisResponse, setAIAnalysisResponse] = useState()
+  const [normalizedInput, setNormalizedInput] = useState<NormalizedAnalysisInput>()
+  const [analysisPrompt, setAnalysisPrompt] = useState<string>()
+  const [aiAnalysisResponse, setAIAnalysisResponse] = useState<PostProcessResult>()
   const [analysisError, setAnalysisError] = useState<ApiErrorDetails | null>(null)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
 
-  const setFlowOpen = (flowName, open) => {
+  const setFlowOpen = (flowName: FlowName, open: boolean) => {
     setOpenFlows(prev => ({
       ...prev,
       [flowName]: open
@@ -43,7 +49,7 @@ function App() {
   }
 
   // Open the flows needed to review the completed analysis
-  const handleAnalysisComplete = (result) => {
+  const handleAnalysisComplete = (result: PostProcessResult) => {
     setOpenFlows({
       input: result.rerunRecommended,
       report: Boolean(result.analysis),
@@ -52,7 +58,9 @@ function App() {
   }
 
   // Analysis request flow for the first run and re-runs
-  const handleRunAnalysis = async input => {
+  const handleRunAnalysis = async (
+    input: NormalizedAnalysisInput
+  ): Promise<PostProcessResult> => {
     setIsAnalyzing(true)
     setNormalizedInput(input)
     setAnalysisError(null)

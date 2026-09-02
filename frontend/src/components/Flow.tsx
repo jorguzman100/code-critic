@@ -1,8 +1,8 @@
-import type { ChildrenProps, FlowSummaryProps } from "../types"
+import type { FlowProps } from "../types"
 import { FlowContent } from "./FlowContent"
 import { FlowSummary } from "./FlowSummary"
 
-export const Flow = ({ children, open, onToggle, ...summary }: ChildrenProps & FlowSummaryProps) => {
+export const Flow = ({ children, open, onToggle, ...summary }: FlowProps) => {
 
     return (
         <details 

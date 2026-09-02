@@ -1,4 +1,8 @@
-export const AIResponseCard = ({ aiAnalysisResponse }) => {
+type AIResponseCardProps = {
+    aiAnalysisResponse: unknown
+}
+
+export const AIResponseCard = ({ aiAnalysisResponse }: AIResponseCardProps) => {
     const response = typeof aiAnalysisResponse === 'string'
     ? aiAnalysisResponse
     : JSON.stringify(aiAnalysisResponse, null, 2)

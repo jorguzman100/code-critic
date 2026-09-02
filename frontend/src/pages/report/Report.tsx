@@ -1,5 +1,13 @@
 import { useRef } from "react"
-import { ANALYSIS_CONFIG } from "../../types"
+import {
+    ANALYSIS_CONFIG,
+    type AnalysisCheck,
+    type ApiErrorDetails,
+    type NormalizedAnalysisInput,
+    type ProcessedAnalysis,
+    type ReportData,
+    type ReportScore
+} from "../../types"
 import { exportReport } from "./exportReport"
 import { Metrics } from "./Metrics"
 import { Overall } from "./Overall"
@@ -7,7 +15,7 @@ import { Overall } from "./Overall"
 
 const LONG_EXCERPT_LINES = 30
 
-const calculateScore = checks => {
+const calculateScore = (checks: AnalysisCheck[]): ReportScore => {
     // Other relevant findings are informative only
     const fixedChecks = checks.filter(
         check => !check.is_other_relevant
@@ -64,7 +72,7 @@ const calculateScore = checks => {
     ).length
 
     // Use familiar score ranges for report colors
-    let tone = "bad"
+    let tone: ReportScore["tone"] = "bad"
 
     if (percentage >= 50) {
         tone = "warn"
@@ -91,9 +99,19 @@ const calculateScore = checks => {
 }
 
 
-export const Report = ({ normalizedInput, aiAnalysisResponse, postProcessingIssue }) => {
+type ReportProps = {
+    normalizedInput: NormalizedAnalysisInput | undefined
+    aiAnalysisResponse: ProcessedAnalysis | null | undefined
+    postProcessingIssue: ApiErrorDetails | null
+}
+
+export const Report = ({
+    normalizedInput,
+    aiAnalysisResponse,
+    postProcessingIssue
+}: ReportProps) => {
     // Keep the rendered report available for HTML export
-    const reportRef = useRef(null)
+    const reportRef = useRef<HTMLElement | null>(null)
 
     if (!normalizedInput || !aiAnalysisResponse) return null
 
@@ -113,8 +131,8 @@ export const Report = ({ normalizedInput, aiAnalysisResponse, postProcessingIssu
             let codeExcerpt = ""
             let excerptLineCount = 0
 
-            if (Number.isInteger(check.line_start)) {
-                const lastLine = Number.isInteger(check.line_end)
+            if (check.line_start !== null) {
+                const lastLine = check.line_end !== null
                     ? check.line_end
                     : check.line_start
 
@@ -147,14 +165,14 @@ export const Report = ({ normalizedInput, aiAnalysisResponse, postProcessingIssu
     const overallScore = calculateScore(allChecks)
 
     // Prepare data shared by the text, Markdown, and HTML exports
-    const parameters = []
+    const parameters: ReportData["parameters"] = []
     config.parameters.forEach(field => {
         const value = normalizedInput.parameters[field.name]
 
         if (value) parameters.push({ label: field.label, value })
     })
 
-    const reportData = {
+    const reportData: ReportData = {
         analysisType: aiAnalysisResponse.analysis_type,
         title: config.report_title,
         summary: aiAnalysisResponse.summary,

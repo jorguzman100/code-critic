@@ -1,4 +1,8 @@
-import { ANALYSIS_CONFIG, getAllowedStatuses } from "../../types"
+import {
+  ANALYSIS_CONFIG,
+  getAllowedStatuses,
+  type AnalysisTypeName
+} from "../../types"
 
 const CHECK_FIELDS = {
   audit_id: {
@@ -64,7 +68,7 @@ const CHECK_SCHEMA = {
 }
 
 // Build the response shape required by the selected analysis type
-export const createAnalysisResponseSchema = (analysisType) => {
+export const createAnalysisResponseSchema = (analysisType: AnalysisTypeName) => {
   const config = ANALYSIS_CONFIG[analysisType]
 
   const allowedStatuses = getAllowedStatuses(analysisType)

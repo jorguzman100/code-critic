@@ -1,7 +1,12 @@
 import { MetricDeatil } from "./MetricDetail"
 import { MetricHeader } from "./MetricHeader"
+import type { ReportMetric } from "../../types"
 
-export const MetricCard = ({ metric }) => {
+type MetricCardProps = {
+    metric: ReportMetric
+}
+
+export const MetricCard = ({ metric }: MetricCardProps) => {
     return (
         <details
             className={
