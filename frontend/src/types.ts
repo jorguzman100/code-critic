@@ -100,6 +100,7 @@ export const NAMING_CONVENTION_OPTIONS = [
 export const ANALYSIS_CONFIG = {
   quality: {
     report_title: "Quality check",
+    issue_status: "needs_work",
 
     parameters: [
       {
@@ -244,6 +245,7 @@ export const ANALYSIS_CONFIG = {
 
   security: {
     report_title: "Security risk assessment",
+    issue_status: "confirmed_issue",
 
     parameters: [
       {
@@ -377,6 +379,7 @@ export const ANALYSIS_CONFIG = {
 
   performance: {
     report_title: "Performance assessment",
+    issue_status: "needs_work",
 
     parameters: [
       {
@@ -502,6 +505,7 @@ export const ANALYSIS_CONFIG = {
 
   maintainability: {
     report_title: "Maintainability assessment",
+    issue_status: "needs_work",
 
     parameters: [
       {
@@ -673,6 +677,14 @@ export const ANALYSIS_CONFIG = {
 export const ANALYSIS_TYPES = Object.keys(ANALYSIS_CONFIG) as Array<keyof typeof ANALYSIS_CONFIG>
 
 export type AnalysisTypeName = keyof typeof ANALYSIS_CONFIG
+
+// Prompt schemas and post-processing share the same configured status rules
+export const getAllowedStatuses = (analysisType: AnalysisTypeName) => [
+  "pass",
+  ANALYSIS_CONFIG[analysisType].issue_status,
+  "review",
+  "not_applicable"
+]
 
 
 // ********** AI Settings **********

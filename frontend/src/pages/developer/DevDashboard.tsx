@@ -1,7 +1,6 @@
 import { DevDashboardDetail } from "./DevDashboardDetail"
 
 export const DevDashboard = ({ cards }) => {
-    console.log('cards: ', cards)
     return (
         <article className="dev-dashboard">
             <div className="stage-head">

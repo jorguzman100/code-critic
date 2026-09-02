@@ -2067,6 +2067,22 @@ pre::-webkit-scrollbar-thumb,
 .dev-card p {
   color: var(--muted);
   font-size: 0.88rem;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.dev-card details {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.dev-card summary {
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.dev-card details p {
+  margin-top: 0.55rem;
 }
 
 /* Provide a positioning container for the centered spinner */

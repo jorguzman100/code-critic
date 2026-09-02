@@ -3,7 +3,7 @@ export const MetricHeader = ({ label, focus, score }) => {
         <summary className="metric-heading">
             <span className="metric-value">
                 {score.scored === 0
-                    ? "Manual"
+                    ? "Not scored"
                     : `${score.percentage}%`
                 }
             </span>

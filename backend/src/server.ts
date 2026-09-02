@@ -1,4 +1,5 @@
 import express, { type ErrorRequestHandler, type RequestHandler } from "express"
+import { join } from "node:path"
 
 import { generateAIResponse, getAISettings } from "./ai.ts"
 import {
@@ -9,7 +10,8 @@ import {
 import { type AIRequest } from "./types.ts"
 
 const app = express()
-const port = 3001
+
+const port = Number(process.env.PORT) || 3001
 
 // Allow validated code and prompts while rejecting unexpectedly large bodies
 app.use(express.json({
@@ -64,7 +66,7 @@ app.get("/api/health", (_req, res) => {
     })
 })
 
-// Frontend can read provider information without seeing secrets
+// FE can read AI provider information from the BE
 app.get("/api/settings", (_req, res, next) => {
     try {
         res.json(getAISettings())
@@ -90,12 +92,28 @@ const handleAIRequest: RequestHandler = async (req, res, next) => {
 app.post("/api/analysis", handleAIRequest)
 app.post("/api/generate-code", handleAIRequest)
 
-// Return the standard envelope for unknown API paths
-app.use((_req, _res, next) => {
+// Return the standard error only for unknown BE routes
+app.use("/api", (_req, _res, next) => {
     next(new AppError("API_ROUTE_NOT_FOUND"))
 })
 
-// Keep one final boundary for JSON parser, route, provider, and unknown errors
+// Docker places the production React build in this shared folder
+const frontendDistPath = join(
+    import.meta.dirname,
+    "../../frontend/dist"
+)
+
+if (process.env.NODE_ENV === "production") {
+    // Express serves the built FE and the API from one address
+    app.use(express.static(frontendDistPath))
+
+    // FE routes return React while /api routes stay in the BE
+    app.get("/{*path}", (_req, res) => {
+        res.sendFile(join(frontendDistPath, "index.html"))
+    })
+}
+
+// Final defence for JSON parser, route, provider, and unknown errors
 const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
     let appError: AppError
 
@@ -115,7 +133,6 @@ const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
 
     const response = getErrorResponse(appError)
 
-    // Logs keep diagnostics useful without printing source code, or prompts
     console.error(
         `[${appError.code}]`,
         appError.technicalDetails ?? appError.message
@@ -126,8 +143,9 @@ const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
 
 app.use(handleError)
 
-app.listen(port, () => {
+// Docker and Render reach the server through this public container address
+app.listen(port, "0.0.0.0", () => {
     console.log(
-        `Code Critic API running at http://127.0.0.1:${port}`
+        `Code Critic running at http://0.0.0.0:${port}`
     )
 })

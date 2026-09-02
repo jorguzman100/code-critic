@@ -1,12 +1,4 @@
-import { ANALYSIS_CONFIG } from "../../types"
-
-const VALID_STATUSES = [
-    "pass",
-    "needs_work",
-    "confirmed_issue",
-    "review",
-    "not_applicable"
-]
+import { ANALYSIS_CONFIG, getAllowedStatuses } from "../../types"
 
 const VALID_SEVERITIES = [
     "none",
@@ -30,10 +22,30 @@ const ACTION_STATUSES = [
     "review",
 ]
 
+const RESPONSE_TIME_TARGET_MS = 60_000
+
+const STATUS_LABELS = {
+    pass: "Pass",
+    needs_work: "Fail",
+    confirmed_issue: "Confirmed issue",
+    review: "Review",
+    not_applicable: "N/A"
+}
+
 const INCOMPLETE_ANALYSIS_ISSUE = {
     code: "AI_RESPONSE_INCOMPLETE",
-    message: "The analysis response is incomplete.",
-    action: "Review the validation details and re-run the same analysis."
+    message: "The AI response did not pass report validation.",
+    action: "Review the validation results and re-run the same analysis."
+}
+
+const ANALYSIS_REVIEW_ISSUE = {
+    code: "AI_RESPONSE_REVIEW",
+    message: "Some AI findings need review.",
+    action: "Check the validation warnings or re-run the same analysis."
+}
+
+const getStatusLabel = status => {
+    return STATUS_LABELS[status] ?? String(status ?? "Missing")
 }
 
 // Parse, validate, clean and prepare AI response for the report
@@ -45,13 +57,29 @@ export const postProcessAnalysis = (
 ) => {
     const config = ANALYSIS_CONFIG[analysisType]
 
+    // The same configured expectations drive the prompt, validation and dashboard
+    const allowedStatuses = getAllowedStatuses(analysisType)
+    const expectedMetricCount = config.metrics.length
+    const expectedCheckCount = config.metrics.reduce(
+        (total, metric) => total + metric.checks.length,
+        0
+    )
+    const expectedMetricLabels = config.metrics
+        .map(metric => metric.label)
+        .join(", ")
+
     const responseTime = `${(ai.responseTimeMs / 1000).toFixed(1)} s`
+    const responseTimeTargetMet =
+        ai.responseTimeMs < RESPONSE_TIME_TARGET_MS
 
     const aiCard = {
-        title: "AI",
+        title: "AI response time",
         value: responseTime,
-        description: `${ai.provider} · ${ai.model}`,
-        tone: "good"
+        description:
+            "Project target: under 60 seconds\n" +
+            `Result: target ${responseTimeTargetMet ? "met" : "exceeded"}\n` +
+            `${ai.provider} · ${ai.model}`,
+        tone: responseTimeTargetMet ? "good" : "warn"
     }
 
     let parsedAnalysis
@@ -69,32 +97,44 @@ export const postProcessAnalysis = (
                 aiCard,
                 {
                     title: "Analysis parsing",
-                    value: "Failed",
-                    description: "The AI response is not valid JSON",
+                    value: `0 of ${expectedCheckCount} checks`,
+                    description:
+                        `Expected: ${expectedCheckCount} checks in ` +
+                        `${expectedMetricCount} metric sections\n` +
+                        "Received: unreadable AI response",
                     tone: "bad"
                 },
                 {
                     title: "Report validation",
-                    value: "Re-run",
-                    description: "The report cannot be validated until parsing succeeds",
+                    value: "Not checked",
+                    description:
+                        "Expected: complete fields, allowed statuses, valid code " +
+                        "locations and recommendations\n" +
+                        "Received: could not be checked",
                     tone: "bad"
                 },
                 {
                     title: "Content sanitization and cleanup",
-                    value: "Skipped",
-                    description: "Cleanup requires a parsed analysis response",
+                    value: "Not checked",
+                    description:
+                        "Expected: no AI introductions or whitespace artifacts\n" +
+                        "Received: could not be checked",
                     tone: "warn"
                 },
                 {
-                    title: "Analysis-specific formatting",
-                    value: "Skipped",
-                    description: "Metric sections could not be prepared",
+                    title: "Report formatting",
+                    value: `0 of ${expectedMetricCount} sections`,
+                    description:
+                        `Expected: ${expectedMetricLabels}\n` +
+                        "Received: no sections could be prepared",
                     tone: "warn"
                 },
                 {
                     title: "Export preparation",
-                    value: "Not ready",
-                    description: "A valid report is required before export",
+                    value: "0 of 3 formats",
+                    description:
+                        "Expected: Text, Markdown and HTML\n" +
+                        "Received: no formats could be prepared",
                     tone: "warn"
                 }
             ]
@@ -102,6 +142,7 @@ export const postProcessAnalysis = (
     }
 
     const validationIssues = []
+    const validationWarnings = []
     // Track duplicated findings
     const seenChecks = new Set()
 
@@ -141,8 +182,18 @@ export const postProcessAnalysis = (
         const checks = parsedMetrics?.[metric.name]
 
         if (!Array.isArray(checks) || checks.length === 0) {
-            validationIssues.push(`${metric.label} is missing`)
+            validationIssues.push(
+                `${metric.label} returned 0 checks; ` +
+                `expected ${metric.checks.length}`
+            )
             return
+        }
+
+        if (checks.length !== metric.checks.length) {
+            validationIssues.push(
+                `${metric.label} returned ${checks.length} checks; ` +
+                `expected ${metric.checks.length}`
+            )
         }
 
         config.metrics
@@ -154,13 +205,18 @@ export const postProcessAnalysis = (
                     returnedCheck?.audit_id !== audit.id
                 ) {
                     validationIssues.push(
-                        `${metric.label} must return ${audit.title} at position ${index + 1}`
+                        `${metric.label} check ${index + 1} returned ` +
+                        `"${returnedCheck?.title ?? returnedCheck?.audit_id ?? "nothing"}"; ` +
+                        `expected "${audit.title}"`
                     )
                 }
             })
 
         checks.forEach((check, index) => {
-            const checkLabel = `${metric.label} check ${index + 1}`
+            const expectedAudit = metric.checks[index]
+            const checkLabel = expectedAudit
+                ? `${metric.label} / ${expectedAudit.title}`
+                : `${metric.label} / extra check ${index + 1}`
 
             if (!check || typeof check !== "object") {
                 validationIssues.push(`${checkLabel} is invalid`)
@@ -178,27 +234,12 @@ export const postProcessAnalysis = (
                 }
             })
 
-            // Keep security and non-security statuses consistent with the prompt contract
-            if (
-                analysisType === "security" &&
-                check.status === "needs_work"
-            ) {
+            // Compare the received status with the selected analysis configuration
+            if (!allowedStatuses.includes(check.status)) {
                 validationIssues.push(
-                    `${checkLabel} must use confirmed_issue, review, pass, or not_applicable`
+                    `${checkLabel} returned ${getStatusLabel(check.status)}; ` +
+                    `expected ${allowedStatuses.map(getStatusLabel).join(", ")}`
                 )
-            }
-
-            if (
-                analysisType !== "security" &&
-                check.status === "confirmed_issue"
-            ) {
-                validationIssues.push(
-                    `${checkLabel} uses a security-only status`
-                )
-            }
-
-            if (!VALID_STATUSES.includes(check.status)) {
-                validationIssues.push(`${checkLabel} has an invalid status`)
             }
 
             if (!VALID_SEVERITIES.includes(check.severity)) {
@@ -279,7 +320,7 @@ export const postProcessAnalysis = (
                 .join("|")
 
             if (seenChecks.has(duplicateKey)) {
-                validationIssues.push(
+                validationWarnings.push(
                     `${checkLabel} duplicates another check`
                 )
             } else {
@@ -292,14 +333,14 @@ export const postProcessAnalysis = (
                 Number.isInteger(lastLine)
             ) {
                 const evidenceKey = [
-                    check.code_section.trim().toLowerCase(),
+                    String(check.code_section ?? "").trim().toLowerCase(),
                     check.line_start,
                     lastLine
                 ].join("|")
 
                 if (usedEvidenceRanges.has(evidenceKey)) {
-                    validationIssues.push(
-                        `${checkLabel} repeats an evidence range used by another finding`
+                    validationWarnings.push(
+                        `${checkLabel} uses the same code location as another finding`
                     )
                 } else {
                     usedEvidenceRanges.add(evidenceKey)
@@ -385,9 +426,8 @@ export const postProcessAnalysis = (
                     weight: audit.weight,
                     is_other_relevant: false,
 
-                    status: VALID_STATUSES.includes(
-                        returnedCheck.status
-                    )
+                    // Unsupported AI statuses become Review and cannot affect the score
+                    status: allowedStatuses.includes(returnedCheck.status)
                         ? returnedCheck.status
                         : "review",
 
@@ -434,76 +474,134 @@ export const postProcessAnalysis = (
         metrics
     }
 
-    const allChecks = config.metrics.flatMap(
-        metric => metrics[metric.name]
-    )
-
-    const severityCount = allChecks.filter(
-        check => check.severity !== "none"
-    ).length
-
-    const recommendationCount = allChecks.filter(
-        check => check.action
-    ).length
-
     const cleanupCount = cleanedTextCount
 
-    const rerunRecommended = validationIssues.length > 0
-    const firstValidationIssue = validationIssues[0]
-    const remainingIssueCount = validationIssues.length - 1
+    const receivedMetricCount = config.metrics.filter(
+        metric => Array.isArray(parsedMetrics?.[metric.name])
+    ).length
+
+    const receivedCheckCount = config.metrics.reduce(
+        (total, metric) => {
+            const checks = parsedMetrics?.[metric.name]
+
+            return total + (Array.isArray(checks) ? checks.length : 0)
+        },
+        0
+    )
+
+    const parsingComplete =
+        receivedMetricCount === expectedMetricCount &&
+        receivedCheckCount === expectedCheckCount
+
+    const rerunRecommended =
+        validationIssues.length > 0 || validationWarnings.length > 0
+
+    const validationMessages = [
+        ...validationIssues,
+        ...validationWarnings
+    ]
+        .map(message => `• ${message}`)
+        .join("\n")
+
+    const validationValue = [
+        validationIssues.length > 0
+            ? `${validationIssues.length} ${validationIssues.length === 1 ? "problem" : "problems"}`
+            : null,
+        validationWarnings.length > 0
+            ? `${validationWarnings.length} ${validationWarnings.length === 1 ? "warning" : "warnings"}`
+            : null
+    ]
+        .filter(Boolean)
+        .join(" · ") || "Passed"
+
+    const repeatedLocationCount = validationWarnings.filter(
+        message => message.includes("same code location")
+    ).length
+
+    const duplicateCheckCount = validationWarnings.filter(
+        message => message.includes("duplicates another check")
+    ).length
+
+    const receivedValidation = [
+        validationIssues.length > 0
+            ? `${validationIssues.length} required report ${validationIssues.length === 1 ? "problem" : "problems"}`
+            : null,
+        repeatedLocationCount > 0
+            ? `${repeatedLocationCount} ${repeatedLocationCount === 1 ? "finding reuses" : "findings reuse"} a code location`
+            : null,
+        duplicateCheckCount > 0
+            ? `${duplicateCheckCount} ${duplicateCheckCount === 1 ? "finding duplicates" : "findings duplicate"} another check`
+            : null
+    ]
+        .filter(Boolean)
+        .join("; ") || "all report checks passed"
 
     return {
         rawAnalysis: parsedAnalysis,
         analysis,
         rerunRecommended,
-        reliabilityIssue: rerunRecommended
+        reliabilityIssue: validationIssues.length > 0
             ? INCOMPLETE_ANALYSIS_ISSUE
-            : null,
+            : validationWarnings.length > 0
+                ? ANALYSIS_REVIEW_ISSUE
+                : null,
         dashboard: [
             aiCard,
             {
                 title: "Analysis parsing",
-                value: `${allChecks.length} checks`,
+                value: `${receivedCheckCount} of ${expectedCheckCount} checks`,
                 description:
-                    `${config.metrics.length} metric sections, ` +
-                    `${severityCount} severity ratings and ` +
-                    `${recommendationCount} recommendations parsed`,
-                tone: "good"
+                    `Expected: ${expectedCheckCount} checks in ` +
+                    `${expectedMetricCount} metric sections\n` +
+                    `Received: ${receivedCheckCount} checks in ` +
+                    `${receivedMetricCount} metric sections`,
+                tone: parsingComplete ? "good" : "bad"
             },
             {
                 title: "Report validation",
-                value: rerunRecommended ? "Issues detected" : "Schema complete",
+                value: validationValue,
                 description: rerunRecommended
-                    ? `${firstValidationIssue}` +
-                    `${remainingIssueCount > 0
-                        ? ` (+${remainingIssueCount} more)`
-                        : ""}`
-                    : "All required fields and evidence rules passed",
-                tone: rerunRecommended ? "bad" : "good"
+                    ? "Expected: complete fields, allowed statuses, valid code " +
+                    "locations and recommendations\n" +
+                    `Received: ${receivedValidation}`
+                    : "Expected: complete fields, allowed statuses, valid code " +
+                    "locations and recommendations\n" +
+                    "Received: all report checks passed",
+                details: rerunRecommended ? validationMessages : null,
+                tone: validationIssues.length > 0
+                    ? "bad"
+                    : validationWarnings.length > 0
+                        ? "warn"
+                        : "good"
             },
             {
                 title: "Content sanitization and cleanup",
                 value: cleanupCount === 0
-                    ? "Clean"
-                    : `${cleanupCount} fixes`,
+                    ? "No cleanup needed"
+                    : `${cleanupCount} ${cleanupCount === 1 ? "fix" : "fixes"} applied`,
                 description: cleanupCount === 0
-                    ? "No AI introductions or whitespace artifacts found"
-                    : "AI introductions and whitespace artifacts were cleaned from the report",
+                    ? "Expected: no AI introductions or whitespace artifacts\n" +
+                    "Received: none found"
+                    : "Expected: no AI introductions or whitespace artifacts\n" +
+                    `Received: ${cleanupCount} ${cleanupCount === 1 ? "text value was" : "text values were"} cleaned`,
                 tone: "good"
             },
             {
-                title: "Analysis-specific formatting",
-                value: `${config.metrics.length} sections`,
+                title: "Report formatting",
+                value: `${expectedMetricCount} of ${expectedMetricCount} sections`,
                 description:
-                    `${config.report_title} metric sections were ordered for the report`,
-                tone: rerunRecommended ? "warn" : "good"
+                    `Expected: ${expectedMetricLabels}\n` +
+                    `Received: all sections prepared in the required order`,
+                tone: "good"
             },
             {
                 title: "Export preparation",
-                value: rerunRecommended ? "Ready with warnings" : "3 formats",
+                value: "3 of 3 formats",
                 description: rerunRecommended
-                    ? "Report and exports are available, but review validation issues before exporting"
-                    : "Text, Markdown and HTML formatters are ready",
+                    ? "Expected: Text, Markdown and HTML\n" +
+                    "Received: all three formats are ready; review the warnings before export"
+                    : "Expected: Text, Markdown and HTML\n" +
+                    "Received: all three formats are ready",
                 tone: rerunRecommended ? "warn" : "good"
             }
         ]

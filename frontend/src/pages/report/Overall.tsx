@@ -66,7 +66,7 @@ export const Overall = ({
 
                         {score.manual > 0 && (
                             <span>
-                                {score.manual} manual
+                                {score.manual} to review
                             </span>
                         )}
 

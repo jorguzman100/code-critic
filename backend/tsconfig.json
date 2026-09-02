@@ -11,7 +11,7 @@
     "rewriteRelativeImportExtensions": true,
     "skipLibCheck": true,
     "types": ["node"],
-    "noCheck": true
+    "noCheck": false
   },
   "include": ["src"]
 }

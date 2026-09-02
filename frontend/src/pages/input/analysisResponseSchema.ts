@@ -1,4 +1,4 @@
-import { ANALYSIS_CONFIG } from "../../types"
+import { ANALYSIS_CONFIG, getAllowedStatuses } from "../../types"
 
 const CHECK_FIELDS = {
   audit_id: {
@@ -63,14 +63,29 @@ const CHECK_SCHEMA = {
   required: Object.keys(CHECK_FIELDS)
 }
 
-// Build the strict response shape required by the selected analysis type
+// Build the response shape required by the selected analysis type
 export const createAnalysisResponseSchema = (analysisType) => {
-  const metricNames = ANALYSIS_CONFIG[analysisType].metrics.map(
+  const config = ANALYSIS_CONFIG[analysisType]
+
+  const allowedStatuses = getAllowedStatuses(analysisType)
+
+  const analysisCheckSchema = {
+    ...CHECK_SCHEMA,
+    properties: {
+      ...CHECK_FIELDS,
+      status: {
+        type: "string",
+        enum: allowedStatuses
+      }
+    }
+  }
+
+  const metricNames = config.metrics.map(
     (metric) => metric.name
   )
 
   const metricProperties = Object.fromEntries(
-    ANALYSIS_CONFIG[analysisType].metrics.map(metric => [
+    config.metrics.map(metric => [
       metric.name,
       {
         type: "array",
@@ -79,7 +94,7 @@ export const createAnalysisResponseSchema = (analysisType) => {
         minItems: metric.checks.length,
         maxItems: metric.checks.length,
 
-        items: CHECK_SCHEMA
+        items: analysisCheckSchema
       }
     ])
   )

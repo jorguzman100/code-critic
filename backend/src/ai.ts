@@ -8,9 +8,9 @@ const isObject = (value: unknown): value is Record<string, unknown> => {
     return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-// Read provider settings from BE .env
+// Read the selected provider from the shared root .env file
 const getProvider = (): AIProvider => {
-    const provider = process.env.AI_PROVIDER?.trim().toLowerCase() ?? "ollama"
+    const provider = process.env.AI_PROVIDER?.trim().toLowerCase() ?? "openai"
 
     if (provider !== "ollama" && provider !== "openai") {
         throw new AppError(
@@ -28,7 +28,7 @@ const getModel = (provider: AIProvider) => {
         : process.env.OLLAMA_MODEL
 
     const defaultModel = provider === "openai"
-        ? "gpt-5.6-sol"
+        ? "gpt-5.6-luna"
         : "qwen2.5-coder:7b"
 
     const model = configuredModel === undefined
@@ -47,7 +47,7 @@ const getModel = (provider: AIProvider) => {
 
 // Read the one timeout shared by BE and FE requests
 const getTimeout = () => {
-    const timeout = Number(process.env.AI_TIMEOUT_MS)
+    const timeout = Number(process.env.AI_TIMEOUT_MS ?? "60000")
 
     if (
         !Number.isInteger(timeout) ||
@@ -55,7 +55,7 @@ const getTimeout = () => {
     ) {
         throw new AppError(
             "AI_CONFIGURATION_INVALID",
-            "AI_TIMEOUT_MS must be a positive integer in backend/.env"
+            "AI_TIMEOUT_MS must be a positive integer in .env"
         )
     }
 

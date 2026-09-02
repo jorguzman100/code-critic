@@ -5,7 +5,7 @@ const STATUS_LABELS = {
     pass: "Pass",
     needs_work: "Fail",
     confirmed_issue: "Confirmed issue",
-    review: "Manual",
+    review: "Review",
     not_applicable: "N/A"
 }
 
@@ -16,7 +16,7 @@ const formatStatus = status => {
             .replace(/\b\w/g, letter => letter.toUpperCase())
 }
 
-// Manual and N/A audits are reported but excluded from the score
+// Review and N/A audits are reported but excluded from the score
 const formatScore = score => {
     const details = []
 
@@ -32,7 +32,7 @@ const formatScore = score => {
     details.push(`${score.total} audits total`)
 
     if (score.manual > 0) {
-        details.push(`${score.manual} manual`)
+        details.push(`${score.manual} to review`)
     }
 
     if (score.notApplicable > 0) {

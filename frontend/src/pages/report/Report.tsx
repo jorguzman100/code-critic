@@ -13,7 +13,7 @@ const calculateScore = checks => {
         check => !check.is_other_relevant
     )
 
-    // Manual and N/A audits do not affect the score
+    // Review and N/A audits do not affect the score
     const scoredChecks = fixedChecks.filter(
         check =>
             check.status === "pass" ||
@@ -178,7 +178,7 @@ export const Report = ({ normalizedInput, aiAnalysisResponse, postProcessingIssu
                     <span>
                         <strong>What to do:</strong> {postProcessingIssue.action}
                     </span>
-                    <small>Error code: {postProcessingIssue.code}</small>
+                    <small>Status code: {postProcessingIssue.code}</small>
                 </div>
             )}
             <Overall

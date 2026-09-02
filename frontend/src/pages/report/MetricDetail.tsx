@@ -17,7 +17,7 @@ const STATUS_LABELS = {
     pass: "pass",
     needs_work: "fail",
     confirmed_issue: "confirmed issue",
-    review: "manual",
+    review: "review",
     not_applicable: "n/a"
 }
 
@@ -62,7 +62,7 @@ export const MetricDeatil = ({ check }) => {
             tone = "neutral"
     }
 
-    const statusLabel = STATUS_LABELS[check.status] ?? "manual"
+    const statusLabel = STATUS_LABELS[check.status] ?? "review"
     let lineLabel = ""
 
     // Show only the smallest relevant line or line range
