@@ -1,48 +1,20 @@
 export const SUPPORTED_LANGUAGES = [
     "javascript",
+    "typescript",
+    "python",
+    "java",
     "html",
     "css",
     "sql",
-    "python",
     "bash",
-    "typescript",
-    "java",
-    "csharp",
-    "cpp",
     "powershell",
     "c",
+    "cpp",
+    "csharp",
     "php",
     "go",
     "rust",
-    "kotlin",
-    "lua",
-    "assembly",
-    "ruby",
-    "dart",
-    "swift",
-    "r",
-    "groovy",
-    "visual-basic",
-    "vba",
-    "matlab",
-    "perl",
-    "gdscript",
-    "elixir",
-    "scala",
-    "delphi",
-    "lisp",
-    "micropython",
-    "zig",
-    "erlang",
-    "fortran",
-    "ada",
-    "fsharp",
-    "ocaml",
-    "gleam",
-    "prolog",
-    "cobol",
-    "mojo",
-    "json"
+    "kotlin"
 ] as const
 
 export type DetectableLanguage =
@@ -62,22 +34,12 @@ const LANGUAGE_LABELS: Partial<
     css: "CSS",
     sql: "SQL",
     bash: "Bash/Shell",
+    powershell: "PowerShell",
     typescript: "TypeScript",
     csharp: "C#",
     cpp: "C++",
-    powershell: "PowerShell",
     c: "C",
-    php: "PHP",
-    r: "R",
-    "visual-basic": "Visual Basic (.NET)",
-    vba: "VBA",
-    matlab: "MATLAB",
-    gdscript: "GDScript",
-    micropython: "MicroPython",
-    fsharp: "F#",
-    ocaml: "OCaml",
-    cobol: "COBOL",
-    json: "JSON"
+    php: "PHP"
 }
 
 export const getLanguageLabel = (
@@ -100,5 +62,4 @@ export const CODE_INPUT_LIMITS = {
 
 export const CODE_GENERATION_LANGUAGES =
     SUPPORTED_LANGUAGES
-        .filter((language) => language !== "json")
         .map(getLanguageLabel)

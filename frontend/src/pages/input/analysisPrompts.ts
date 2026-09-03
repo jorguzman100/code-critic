@@ -32,7 +32,8 @@ A not_applicable result must use severity "none" and action null.
 A needs_work or confirmed_issue result must provide one concrete action.
 A review result must provide one concrete verification action.
 
-Write every explanation and action in clear language for a developer who did not write the code.
+Write every explanation and action in clear English for a developer who did not write the code.
+Keep simple findings concise and use more detail only when the visible code complexity requires it.
 Do not copy or quote source code in the response.
 Do not calculate scores or percentages because the application calculates them.
 
@@ -131,10 +132,25 @@ Example output for the responsibility_boundaries audit:
 `.trim()
 }
 
+// Use the submitted size as a simple, visible guide for analysis depth
+const getAnalysisDepthInstruction = (lineCount: number): string => {
+    if (lineCount >= 350) {
+        return "Review this larger submission thoroughly. Trace interactions between visible functions, shared state, validation, and data flow before deciding each audit."
+    }
+
+    if (lineCount >= 200) {
+        return "Use balanced detail. Inspect relationships between the main visible sections, but keep each finding focused on its smallest relevant evidence."
+    }
+
+    return "Keep the review concise. Evaluate every required audit, but do not expand simple findings or passing checks beyond the visible evidence."
+}
+
 export const createAnalysisPrompt = (
     input: NormalizedAnalysisInput
 ): string => {
     const config = ANALYSIS_CONFIG[input.analysis_type]
+    const depthInstruction =
+        getAnalysisDepthInstruction(input.code.line_count)
 
     const metricInstructions = config.metrics
         .map(metric => {
@@ -169,6 +185,10 @@ Perform a ${input.analysis_type} analysis.
 Write the summary as one short executive paragraph for a general audience.
 Write code_purpose as one short sentence describing the visible code's main purpose.
 If the source is incomplete, describe only the visible portion.
+
+Analysis depth:
+${depthInstruction}
+Keep the detail specific to the selected ${input.analysis_type} analysis.
 
 Evaluate every fixed audit listed below exactly once.
 
@@ -268,4 +288,3 @@ Requirements:
 Return only the completed source-code file.
 `.trim()
 }
-

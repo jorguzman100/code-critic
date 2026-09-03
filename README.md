@@ -14,6 +14,8 @@ Code Critic reviews source files between 100 and 500 lines.
 
 You can paste code, upload a file, or ask the AI to generate a sample. The app detects the language, checks the input, and guides you through four analysis types.
 
+Language detection is intentionally limited to JavaScript, HTML/CSS, SQL, Python, TypeScript, Bash/Shell, Java, C#, PowerShell, C++, PHP, Go, C, Rust, and Kotlin. The selection uses the [2025 Stack Overflow Developer Survey](https://survey.stackoverflow.co/2025/technology#most-popular-technologies) as a practical popularity reference; limiting Highlight.js to this focused set reduces false positives between unrelated language grammars.
+
 | Analysis | Available choices | Report coverage |
 | --- | --- | --- |
 | 🔎 Quality | 3 strictness levels, 6 naming styles, 5 organization styles | 10 checks for readability, complexity, and best practices |
@@ -33,7 +35,7 @@ The result is easy to scan, but detailed enough to help someone understand and i
 
 | Layer | Tooling |
 | --- | --- |
-| 🎛️ Frontend | React, TypeScript, Vite |
+| 🎛️ Frontend | React, TypeScript, Vite, Highlight.js |
 | ⚙️ Backend | Node.js, TypeScript, Express |
 | 🤖 AI | OpenAI by default or Ollama for a free on-device option |
 | 🧹 Processing | JSON parsing, validation, cleanup, and report preparation |
@@ -218,15 +220,27 @@ This tradeoff keeps the optional Ollama experience free, private, and easy to st
 8. Open **Developer Details** to see how the result was produced.
 9. Export the report as text, Markdown, or HTML.
 
-| Result | Meaning |
-| --- | --- |
-| ✅ Pass | The visible code satisfies the check |
-| ⚠️ Fail | A quality, performance, or maintainability problem is visible |
-| 🚨 Confirmed issue | A security problem has clear supporting evidence |
-| 🔍 Review | More source code or project context is needed |
-| ➖ N/A | The check does not apply to the submitted code |
+### 🎚️ Suggested AI Settings
 
-Only conclusive results affect the score. Pass increases it, while Fail or Confirmed issue lowers it.
+The suggested settings change automatically, but you can adjust them before starting the analysis.
+
+| Parameter | Suggested default | What it controls |
+| --- | --- | --- |
+| 🌡️ Temperature | `0.1` for Security and Performance; `0.2` for Quality and Maintainability | Lower values keep findings consistent; slightly higher values allow broader improvement suggestions |
+| 📏 Maximum output tokens | `3,000` for 100–199 lines; `4,000` for 200–349; `5,000` for 350–500 | Gives larger submissions enough room for a complete report |
+| 🎯 Top-p | `0.8` for Security and Performance; `0.9` for Quality and Maintainability | Lower values keep the response focused; slightly higher values allow a wider range of useful wording and recommendations |
+
+### 📊 Scoring
+
+| Result | Meaning | Score effect |
+| --- | --- | --- |
+| ✅ Pass | The visible code satisfies the check | Earns the audit point |
+| ⚠️ Fail | A quality, performance, or maintainability problem is visible | Earns no point |
+| 🚨 Confirmed issue | A security problem has clear supporting evidence | Earns no point |
+| 🔍 Review | More source code or project context is needed | Excluded from the score |
+| ➖ N/A | The check does not apply to the submitted code | Excluded from the score |
+
+The percentage is the passed audit points divided by all scored audit points. For example, 8 passed audits out of 10 scored audits gives a score of 80%.
 
 Review is excluded because the submitted code does not contain enough evidence for a fair result. Counting it as Pass or Fail would make the score misleading. N/A is excluded because the check does not apply.
 
@@ -243,7 +257,7 @@ The source of truth defines the required review flow. Code Critic covers each pa
 | Analysis | 🧩 At least 2 analysis types | All 4 specified types: Quality, Security, Performance, and Maintainability |
 | Analysis | 🎛️ Purpose-specific parameters | Several clear choices for every required parameter, from strictness and security framework to resource limits and technical debt |
 | AI | 🧠 Focused prompt engineering | Every analysis type has its own template, selected parameters, rules, output format, and few/one-shot example |
-| AI | 🎚️ AI request controls | Temperature, maximum output tokens, and top-p are included in each request |
+| AI | 🎚️ AI request controls | Temperature and top-p defaults adapt to the analysis type, while maximum output tokens adapt to the submitted line count |
 | AI | 🛟 Reliable API handling | Timeouts, authentication, rate limits, provider failures, and invalid responses produce useful messages |
 | Post-processing | 🧼 Post-processing | The response is parsed, checked for missing fields, cleaned, ordered, and prepared for display |
 | Report | 📋 Complete structured analysis | Every report includes the metrics and checks required for its selected analysis type |

@@ -260,7 +260,7 @@ summary::-webkit-details-marker {
 
 .dev-dashboard {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.4fr);
+  grid-template-columns: 1fr;
   gap: var(--gap);
   margin-top: .9rem;
 }
@@ -272,10 +272,6 @@ summary::-webkit-details-marker {
 }
 
 @media (max-width: 1360px) {
-  .dev-dashboard {
-    grid-template-columns: 1fr;
-  }
-
   .metric-detail-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

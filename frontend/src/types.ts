@@ -77,18 +77,6 @@ export type CodeValidation = LanguageDetection & {
   lineCount: number;
 };
 
-export type LanguageRule = {
-  pattern: RegExp;
-  weight: number;
-};
-
-export type LanguageDefinition = {
-  extensions: string[];
-  rules: LanguageRule[];
-};
-
-
-
 // ********** Analysis type **********
 
 export type AnalysisTypeProps = {

@@ -3,6 +3,7 @@ import {
     ANALYSIS_CONFIG,
     type AnalysisFlowActions,
     type AnalysisState,
+    type AnalysisTypeName,
     type CodeInputState,
     type NormalizedAnalysisInput
 } from "../../types"
@@ -24,6 +25,27 @@ const getSuggestedMaxTokens = (lineCount: number) => {
     }
 
     return 3000
+}
+
+// Security and performance benefit from the most deterministic defaults
+const getSuggestedSamplingSettings = (
+    analysisType: AnalysisTypeName
+) => {
+    if (
+        analysisType === "security" ||
+        analysisType === "performance"
+    ) {
+        return {
+            temperature: 0.1,
+            top_p: 0.8
+        }
+    }
+
+    // Quality and maintainability allow slightly broader recommendations
+    return {
+        temperature: 0.2,
+        top_p: 0.9
+    }
 }
 
 export const InputFlow = ({
@@ -48,12 +70,28 @@ export const InputFlow = ({
     })
 
     const [aiSettings, setAISettings] = useState({
-        temperature: 0.1,
+        ...getSuggestedSamplingSettings('quality'),
         tokens: 3000,
-        top_p: 0.9
     })
 
     const [tokensCustomized, setTokensCustomized] = useState(false)
+
+
+    // Change the analysis and its recommended sampling defaults together
+    const handleAnalysisTypeChange = (type: AnalysisTypeName) => {
+        setAnalysis({
+            type,
+            parameters: {}
+        })
+
+        const suggestedSettings =
+            getSuggestedSamplingSettings(type)
+
+        setAISettings(previous => ({
+            ...previous,
+            ...suggestedSettings
+        }))
+    }
 
 
     // Suggest an output size until the user chooses a token value
@@ -128,7 +166,10 @@ export const InputFlow = ({
                 aiSettings={aiSettings}
                 onLineCountChange={handleCodeLineCountChange}
             />
-            <AnalysisType analysis={analysis} setAnalysis={setAnalysis} />
+            <AnalysisType
+                analysis={analysis}
+                onTypeChange={handleAnalysisTypeChange}
+            />
             <AnalysisParameters analysis={analysis} setAnalysis={setAnalysis} />
             <AISettings
                 aiSettings={aiSettings}
